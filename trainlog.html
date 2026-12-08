@@ -1,0 +1,2689 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f4ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="训练日志">
+<meta name="format-detection" content="telephone=no">
+<title>训练日志 · 消耗记录与计划</title>
+<style>
+/* ==========================================================================
+   主题令牌
+   浅色：米白纸感 + 森林绿；深色：墨绿夜色。两套都支持，互不冲突。
+   ========================================================================== */
+:root, [data-theme="light"]{
+  color-scheme: light;
+  --bg:#f4f2ea; --bg2:#f9f8f3; --panel:#ffffff; --panel2:#f4f5ee;
+  --line:rgba(32,56,30,.10); --line2:rgba(32,56,30,.18);
+  --fg:#1d2a1c; --fg2:#55654f; --fg3:#8b968a;
+  --acc:#4a7c2a; --acc2:#5f9b36; --acc-soft:#e8f0d8; --acc-ink:#2f5019;
+  --warn:#c98a12; --warn-soft:#fbf0d6;
+  --bad:#c4523e; --bad-soft:#f9e3de;
+  --blue:#2f6f8f; --blue-soft:#e1eef4;
+  --purple:#6f5aa8; --purple-soft:#ece7f7;
+  --orange:#c46f28; --orange-soft:#fbeadb;
+  --sun:#f0b429; --hill1:#cfe0ae; --hill2:#a9c987; --hill3:#7fa45f; --hill4:#5f8a41;
+  --ink-line:rgba(32,56,30,.16);
+  --r:22px; --r2:16px; --r3:12px;
+  --shadow:0 6px 22px rgba(42,64,38,.07), 0 1px 2px rgba(42,64,38,.05);
+  --shadow-lg:0 18px 44px rgba(42,64,38,.14);
+  --shadow-btn:0 6px 16px rgba(74,124,42,.24);
+}
+[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#111a16; --bg2:#15201b; --panel:#1b2721; --panel2:#22302a;
+  --line:rgba(214,236,214,.09); --line2:rgba(214,236,214,.18);
+  --fg:#e9f1e7; --fg2:#a9bcac; --fg3:#71857a;
+  --acc:#8fd06a; --acc2:#6db84a; --acc-soft:rgba(143,208,106,.13); --acc-ink:#c9eeb0;
+  --warn:#e5b34f; --warn-soft:rgba(229,179,79,.14);
+  --bad:#e8836c; --bad-soft:rgba(232,131,108,.14);
+  --blue:#74b8d8; --blue-soft:rgba(116,184,216,.14);
+  --purple:#ad9be0; --purple-soft:rgba(173,155,224,.14);
+  --orange:#e5a065; --orange-soft:rgba(229,160,101,.14);
+  --sun:#f2c14e; --hill1:#4a7350; --hill2:#3d6344; --hill3:#33553a; --hill4:#2a4830;
+  --ink-line:rgba(214,236,214,.16);
+  --shadow:0 8px 26px rgba(0,0,0,.34);
+  --shadow-lg:0 22px 54px rgba(0,0,0,.5);
+  --shadow-btn:0 6px 18px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+body{
+  background:
+    radial-gradient(900px 420px at 100% -6%, rgba(169,201,135,.28), transparent 62%),
+    radial-gradient(700px 380px at -8% 4%, rgba(240,180,41,.10), transparent 58%),
+    var(--bg);
+  color:var(--fg);
+  font:15px/1.62 system-ui,-apple-system,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(96px + env(safe-area-inset-bottom));
+  transition:background .3s ease,color .3s ease;
+}
+h1,h2,h3,h4{margin:0;font-weight:800;letter-spacing:-.2px}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,select,textarea{font:inherit;color:inherit}
+a{color:var(--acc)}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px}
+
+/* ---------- 顶栏 ---------- */
+.topbar{position:sticky;top:0;z-index:30;backdrop-filter:saturate(1.4) blur(16px);
+  background:color-mix(in srgb, var(--bg) 84%, transparent);
+  border-bottom:1px solid var(--line)}
+.topbar-in{max-width:880px;margin:0 auto;padding:12px 16px 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.2px;font-size:16px}
+.brand .dot{width:32px;height:32px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:var(--shadow-btn)}
+.brand .dot svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.brand small{display:block;font-weight:500;color:var(--fg3);font-size:11.5px;letter-spacing:0;margin-top:-2px}
+.spacer{flex:1}
+.icon-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--panel);
+  display:flex;align-items:center;justify-content:center;color:var(--fg2);flex:none;transition:.18s}
+.icon-btn:hover{color:var(--fg);border-color:var(--acc);background:var(--acc-soft)}
+.icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* 场景胶囊 */
+.scenario-pills{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;width:100%;padding:2px 2px 3px;margin-top:2px;
+  -webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.scenario-pills::-webkit-scrollbar{display:none}
+.pill{white-space:nowrap;flex:none;border:1px solid var(--line2);background:var(--panel);color:var(--fg2);
+  padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:600;transition:.18s}
+.pill:hover{border-color:var(--acc);color:var(--fg)}
+.pill.on{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:var(--shadow-btn)}
+
+/* ---------- 视图 / 导航 ---------- */
+.view{display:none;padding-top:16px}
+.view.on{display:block;animation:rise .28s cubic-bezier(.22,.8,.3,1)}
+@keyframes rise{from{transform:translateY(8px)}to{transform:none}}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:40;
+  background:color-mix(in srgb, var(--panel) 92%, transparent);backdrop-filter:blur(18px);
+  border-top:1px solid var(--line);
+  padding:7px 10px calc(7px + env(safe-area-inset-bottom))}
+.nav-in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px 5px;border-radius:14px;
+  color:var(--fg3);font-size:10.5px;font-weight:600;transition:.18s;position:relative}
+.nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--acc-ink);background:var(--acc-soft)}
+[data-theme="dark"] .nav button.on{color:var(--acc)}
+.nav button.on::after{content:"";position:absolute;bottom:1px;width:16px;height:3px;border-radius:99px;background:var(--acc)}
+
+/* ---------- 卡片 ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:17px 16px;
+  margin-bottom:14px;box-shadow:var(--shadow);min-width:0;overflow-wrap:break-word;position:relative}
+.card-h{display:flex;align-items:center;gap:10px;margin-bottom:13px;flex-wrap:wrap}
+.card-h > *{min-width:0}
+.card-h h3{font-size:16px;flex:0 0 auto;letter-spacing:-.2px}
+.card-h .sub{color:var(--fg3);font-size:12px;margin-left:auto;text-align:right}
+.card-h .sub::before{content:""}
+.grid{display:grid;gap:12px;min-width:0}
+.grid > *{min-width:0}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* ---------- 数字块 ---------- */
+.stat{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r2);padding:13px 14px;min-width:0;position:relative;overflow:hidden}
+.stat .k{color:var(--fg3);font-size:11.5px;letter-spacing:.2px;font-weight:600}
+.stat .v{font-size:24px;font-weight:900;letter-spacing:-.8px;margin-top:2px;line-height:1.18;color:var(--fg)}
+.stat .v small{font-size:11.5px;font-weight:700;color:var(--fg3);margin-left:3px;letter-spacing:0}
+.stat .d{font-size:11.5px;color:var(--fg3);margin-top:3px;line-height:1.45}
+.stat.acc{background:linear-gradient(150deg,var(--acc-soft),var(--panel2))}
+.stat.acc .v{color:var(--acc-ink)}
+[data-theme="dark"] .stat.acc .v{color:var(--acc)}
+.stat.blue .v{color:var(--blue)}
+.stat.orange .v{color:var(--orange)}
+.stat.warn .v{color:var(--warn)}
+.stat.bad .v{color:var(--bad)}
+
+/* ---------- 按钮 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 17px;border-radius:14px;border:1px solid var(--line2);background:var(--panel2);
+  color:var(--fg);font-weight:700;font-size:13.5px;transition:.16s;min-height:42px}
+.btn:hover{border-color:var(--acc);color:var(--acc-ink)}
+[data-theme="dark"] .btn:hover{color:var(--acc)}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:var(--shadow-btn)}
+.btn.primary:hover{filter:brightness(1.06);color:#fff}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--fg2)}
+.btn.ghost:hover{background:var(--acc-soft);color:var(--acc-ink);border-color:transparent}
+[data-theme="dark"] .btn.ghost:hover{color:var(--acc)}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb, var(--bad) 35%, transparent);background:var(--bad-soft)}
+.btn.sm{padding:7px 12px;font-size:12.5px;border-radius:11px;min-height:34px}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.42;cursor:not-allowed;box-shadow:none}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;min-width:0}
+.row > *{min-width:0}
+
+/* ---------- 徽章 ---------- */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11.5px;
+  font-weight:700;border:1px solid transparent;color:var(--fg2);background:var(--panel2);white-space:nowrap}
+.badge.acc{color:var(--acc-ink);background:var(--acc-soft);border-color:color-mix(in srgb, var(--acc) 26%, transparent)}
+[data-theme="dark"] .badge.acc{color:var(--acc)}
+.badge.blue{color:var(--blue);background:var(--blue-soft);border-color:color-mix(in srgb, var(--blue) 22%, transparent)}
+.badge.purple{color:var(--purple);background:var(--purple-soft);border-color:color-mix(in srgb, var(--purple) 22%, transparent)}
+.badge.orange{color:var(--orange);background:var(--orange-soft);border-color:color-mix(in srgb, var(--orange) 22%, transparent)}
+.badge.warn{color:var(--warn);background:var(--warn-soft);border-color:color-mix(in srgb, var(--warn) 24%, transparent)}
+.badge.bad{color:var(--bad);background:var(--bad-soft);border-color:color-mix(in srgb, var(--bad) 22%, transparent)}
+
+/* ---------- 表单 ---------- */
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field > label{font-size:12px;color:var(--fg2);font-weight:700}
+.inp{background:var(--bg2);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;color:var(--fg);
+  width:100%;outline:none;transition:.15s;min-height:42px}
+.inp:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-soft);background:var(--panel)}
+.inp[type=number]{font-variant-numeric:tabular-nums}
+select.inp{appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--fg3) 50%),linear-gradient(135deg,var(--fg3) 50%,transparent 50%);
+  background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:34px}
+
+/* ---------- 周计划格 ---------- */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.day{border:1px solid var(--line);border-radius:var(--r2);padding:9px 7px;text-align:center;background:var(--panel2);
+  transition:.15s;min-height:78px;display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:flex-start;min-width:0}
+.day .dw{font-size:10.5px;color:var(--fg3);font-weight:600}
+.day .dn{font-size:12px;font-weight:800;line-height:1.25;margin-top:1px}
+.day .dt{font-size:10.5px;color:var(--fg3)}
+.day.rest{opacity:.5;background:transparent}
+.day.today{border-color:var(--acc);background:var(--acc-soft)}
+.day.done{border-color:color-mix(in srgb, var(--blue) 45%, transparent);background:var(--blue-soft)}
+.day:hover{border-color:var(--acc)}
+.plan-row{display:block;text-align:left;width:100%;min-height:auto;padding:13px 14px;align-items:stretch}
+.plan-row .row{justify-content:space-between}
+
+/* ---------- 动作卡 ---------- */
+.ex{border:1px solid var(--line);border-radius:var(--r2);padding:13px 14px;margin-bottom:10px;
+  background:var(--panel2);transition:.18s;position:relative;overflow:hidden}
+.ex.done{background:var(--acc-soft);border-color:color-mix(in srgb, var(--acc) 38%, transparent)}
+.ex.done::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc)}
+.ex-h{display:flex;align-items:flex-start;gap:11px}
+.ex-t{flex:1;min-width:0}
+.ex-t .nm{font-weight:800;font-size:14.5px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;letter-spacing:-.1px}
+.ex-t .meta{color:var(--fg3);font-size:12px;margin-top:3px;font-variant-numeric:tabular-nums}
+.ex-t .cue{color:var(--fg2);font-size:12px;margin-top:6px;line-height:1.5}
+.ex-p{font-size:12.5px;font-weight:800;color:var(--fg2);margin-top:1px}
+.chk{width:28px;height:28px;border-radius:50%;border:1.8px solid var(--line2);display:flex;align-items:center;
+  justify-content:center;flex:none;margin-top:1px;transition:.16s;background:var(--panel)}
+.chk.on{background:var(--acc);border-color:var(--acc);color:#fff;transform:scale(1.02)}
+.chk svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:.15s}
+.chk.on svg{opacity:1}
+.setrow{display:flex;align-items:center;gap:9px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line2);
+  font-size:12.5px;color:var(--fg2);flex-wrap:wrap}
+.setrow .inp{width:76px;padding:5px 8px;font-size:12.5px;text-align:center}
+.stepper{display:flex;align-items:center;border:1px solid var(--line2);border-radius:11px;overflow:hidden;background:var(--panel)}
+.stepper button{width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:var(--fg2);font-weight:800;font-size:15px;transition:.14s}
+.stepper button:hover{background:var(--acc-soft);color:var(--acc-ink)}
+.stepper .val{min-width:36px;text-align:center;font-variant-numeric:tabular-nums;font-weight:800;font-size:12.5px}
+
+/* ---------- 进度条 ---------- */
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar > i{display:block;height:100%;border-radius:99px;background:var(--acc2);transition:width .55s cubic-bezier(.2,.8,.3,1)}
+.bar.blue > i{background:var(--blue)}
+.bar.orange > i{background:var(--orange)}
+
+/* ---------- 图表 ---------- */
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart text{fill:var(--fg3);font-size:10px;font-weight:600}
+.chart .gl{stroke:var(--line2);stroke-width:1;stroke-dasharray:3 4}
+.chart .ln{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.chart .ar{fill:url(#gacc)}
+.chart .bar2{fill:var(--blue);opacity:.55;rx:4}
+.chart .bar2.hi{fill:var(--acc);opacity:1}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--fg3);margin-top:8px;flex-wrap:wrap;font-weight:600}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ---------- 列表 ---------- */
+.log-item{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.log-item:last-child{border-bottom:0;padding-bottom:0}
+.log-ic{width:38px;height:38px;border-radius:13px;background:var(--panel2);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+.log-b{flex:1;min-width:0}
+.log-b .t{font-weight:700;font-size:13.5px}
+.log-b .s{color:var(--fg3);font-size:11.5px;margin-top:2px}
+.log-r{text-align:right;flex:none}
+.log-r .n{font-weight:900;font-size:14.5px;color:var(--orange);font-variant-numeric:tabular-nums}
+.log-r .u{font-size:10.5px;color:var(--fg3)}
+
+/* ---------- 动作库折叠 ---------- */
+.lib-list .log-item:nth-child(n+13){display:none}
+.lib-list.open .log-item:nth-child(n+13){display:flex}
+
+/* ---------- 建议 ---------- */
+.tips{display:flex;flex-direction:column;gap:10px}
+.tip{display:flex;gap:11px;align-items:flex-start;padding:12px 13px;border-radius:var(--r2);
+  background:var(--panel2);border:1px solid var(--line);font-size:13px;line-height:1.62}
+.tip .i{flex:none;width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:12.5px;font-weight:900}
+.tip.ok .i{background:var(--acc-soft);color:var(--acc-ink)}
+[data-theme="dark"] .tip.ok .i{color:var(--acc)}
+.tip.warn .i{background:var(--warn-soft);color:var(--warn)}
+.tip.info .i{background:var(--blue-soft);color:var(--blue)}
+.tip.bad .i{background:var(--bad-soft);color:var(--bad)}
+.tip.ok{border-left:3px solid var(--acc)}
+.tip.warn{border-left:3px solid var(--warn)}
+.tip.info{border-left:3px solid var(--blue)}
+.tip.bad{border-left:3px solid var(--bad)}
+
+/* ---------- 杂项 ---------- */
+.empty{text-align:center;color:var(--fg3);padding:28px 12px;font-size:13px;line-height:1.7}
+.empty .big{font-size:32px;margin-bottom:8px;opacity:.8}
+.muted{color:var(--fg3)}
+.small{font-size:12px}
+.hr{height:1px;background:var(--line);margin:15px 0}
+.mt{margin-top:12px}.mb{margin-bottom:12px}
+.center{text-align:center}
+.nowrap{white-space:nowrap}
+
+/* ---------- 弹层 ---------- */
+.modal{position:fixed;inset:0;z-index:80;display:none;align-items:flex-end;justify-content:center;padding:0;background:rgba(16,28,16,.42);backdrop-filter:blur(4px)}
+.modal.on{display:flex;animation:fadein .18s ease}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.modal-box{background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;
+  padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-width:520px;width:100%;box-shadow:var(--shadow-lg);
+  max-height:90vh;overflow:auto;animation:slideup .24s cubic-bezier(.22,.9,.3,1)}
+@keyframes slideup{from{transform:translateY(28px);opacity:.6}to{transform:none;opacity:1}}
+@media(min-width:560px){
+  .modal{align-items:center;padding:18px}
+  .modal-box{border-radius:24px;border-bottom:1px solid var(--line)}
+}
+.modal-box h3{margin-bottom:10px;font-size:17px}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:90;
+  background:var(--fg);color:var(--panel);padding:11px 18px;border-radius:14px;font-size:13px;font-weight:600;
+  opacity:0;pointer-events:none;transition:.26s cubic-bezier(.2,.9,.3,1);box-shadow:var(--shadow-lg);max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* 进度环 */
+.ring{transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .bg{stroke:var(--line2)}
+.ring .fg{stroke:var(--acc2);transition:stroke-dashoffset .7s cubic-bezier(.2,.8,.3,1)}
+
+/* 插画 */
+.illus{display:block;width:100%;height:auto}
+.hero-art{position:absolute;right:-6px;bottom:-6px;width:150px;opacity:.95;pointer-events:none}
+.hero-card{overflow:hidden}
+.hero-card .hero-in{position:relative;z-index:1}
+
+
+/* ---------- 步骤列表 ---------- */
+.steps{display:flex;flex-direction:column;gap:13px}
+.step{display:flex;gap:11px;align-items:flex-start}
+.step .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;
+  font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.step > div{flex:1;min-width:0;font-size:13px;line-height:1.62;color:var(--fg2)}
+.step b{color:var(--fg);font-weight:800}
+::selection{background:var(--acc-soft);color:var(--fg)}
+
+/* 主题切换按钮里的小图标 */
+.theme-ic{display:none}
+[data-theme="light"] .theme-ic.sun{display:block}
+[data-theme="dark"] .theme-ic.moon{display:block}
+
+/* ---- 响应式收尾（放在最后，保证覆盖前面的网格定义） ---- */
+@media(max-width:640px){
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3 > :last-child:nth-child(odd){grid-column:1 / -1}
+  .hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .hero-stats > :first-child{grid-column:1 / -1}
+}
+@media(max-width:560px){
+  .week{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .tl-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .card-h .sub{margin-left:0;text-align:left;width:100%;order:3}
+  .hero-art{width:110px;opacity:.9}
+}
+@media(max-width:430px){
+  .card{padding:15px 13px;border-radius:20px}
+  .wrap{padding:0 11px}
+  .stat .v{font-size:21px}
+  .card-h .sub{font-size:11px}
+  .hero-art{width:82px;opacity:.75}
+  .hero-ring{width:66px;height:66px}
+  .hero-top{gap:11px!important}
+}
+@media(max-width:360px){
+  .g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}
+  .week{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{.nav,.topbar,.btn,.modal,.toast{display:none!important}body{background:#fff;color:#000;padding:0}.card{box-shadow:none;border-color:#ccc}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <span class="dot">
+        <svg viewBox="0 0 24 24"><path d="M4 17c2.2-3.4 4-5.2 6-5.2s3.6 1.6 5.2 3.6c1 1.3 2 2 3.3 2.2"/><path d="M4 20h16"/><circle cx="17" cy="6" r="2.2"/></svg>
+      </span>
+      <div>训练日志<small id="brandSub">消耗 · 计划 · 建议</small></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="btnTheme" title="切换主题" aria-label="切换深浅主题">
+      <svg class="theme-ic sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.5 1.5M17.3 17.3l1.5 1.5M18.8 5.2l-1.5 1.5M6.7 17.3l-1.5 1.5"/></svg>
+      <svg class="theme-ic moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+    </button>
+    <button class="icon-btn" id="btnSettings" title="设置与数据" aria-label="设置">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.36.44.65.81.81H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+    <div class="scenario-pills" id="scenarioPills"></div>
+  </div>
+</header>
+
+<!-- ============ 今日 ============ -->
+<main class="wrap view on" id="view-home">
+  <div id="homeHero"></div>
+  <div id="homeStats" class="grid g4 mb"></div>
+  <div id="homeToday"></div>
+  <div id="homeTips"></div>
+</main>
+
+<!-- ============ 计划 ============ -->
+<main class="wrap view" id="view-plan">
+  <div id="planHead"></div>
+  <div id="planWeek"></div>
+  <div id="planLibrary"></div>
+</main>
+
+<!-- ============ 记录 ============ -->
+<main class="wrap view" id="view-log">
+  <div class="card">
+    <div class="card-h"><h3>记录一次消耗</h3><span class="sub">没有按计划也能记</span></div>
+    <div class="grid g3 mb">
+      <div class="field"><label>日期</label><input class="inp" type="date" id="lgDate"></div>
+      <div class="field"><label>场景</label><select class="inp" id="lgScenario"></select></div>
+      <div class="field"><label>类型</label><select class="inp" id="lgType">
+        <option value="strength">力量训练</option>
+        <option value="cardio">有氧</option>
+        <option value="mobility">拉伸 / 恢复</option>
+        <option value="sport">球类 / 活动</option>
+      </select></div>
+    </div>
+    <div class="grid g3 mb">
+      <div class="field"><label>时长（分钟）</label><input class="inp" type="number" id="lgMin" min="1" max="300" value="30"></div>
+      <div class="field"><label>强度</label><select class="inp" id="lgInt">
+        <option value="light">轻松（能聊天）</option>
+        <option value="mod" selected>中等（略喘）</option>
+        <option value="hard">高强度（难说话）</option>
+      </select></div>
+      <div class="field"><label>体重（kg）</label><input class="inp" type="number" id="lgWeight" min="30" max="250" step="0.1"></div>
+    </div>
+    <div class="grid g2 mb">
+      <div class="field"><label>运动项目（决定 MET）</label><select class="inp" id="lgAct"></select></div>
+      <div class="field"><label>备注</label><input class="inp" type="text" id="lgNote" placeholder="可选，例如：爬楼 12 层"></div>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <div class="small muted" id="lgPreview">—</div>
+      <button class="btn primary" id="lgSave">保存记录</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h3>历史记录</h3><span class="sub" id="logCount"></span></div>
+    <div id="logHistory"></div>
+  </div>
+</main>
+
+<!-- ============ 进度 ============ -->
+<main class="wrap view" id="view-progress">
+  <div id="progStats" class="grid g4 mb"></div>
+  <div class="card">
+    <div class="card-h"><h3>每日消耗</h3><span class="sub">近 14 天 · kcal</span></div>
+    <div id="chartCal"></div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h3>训练频率</h3><span class="sub">近 8 周 · 次/周</span></div>
+    <div id="chartFreq"></div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h3>部位平衡</h3><span class="sub">近 28 天 · 组数</span></div>
+    <div id="chartMuscle"></div>
+  </div>
+  <div class="card">
+    <div class="card-h"><h3>体重趋势</h3><span class="sub">虚线为每日摄入目标</span></div>
+    <div id="chartWeight"></div>
+  </div>
+  <div id="progTips"></div>
+</main>
+
+<!-- ============ 我的 ============ -->
+<main class="wrap view" id="view-me">
+  <div id="meBody"></div>
+</main>
+
+<!-- 导航 -->
+<nav class="nav"><div class="nav-in" id="navBar">
+  <button data-view="home" class="on"><svg viewBox="0 0 24 24"><path d="M3.5 10.8 12 4l8.5 6.8"/><path d="M5.5 9.6V20h13V9.6"/><path d="M9.7 20v-5.6h4.6V20"/></svg>今日</button>
+  <button data-view="plan"><svg viewBox="0 0 24 24"><rect x="3.2" y="5" width="17.6" height="15" rx="3"/><path d="M8 3.2v3.2M16 3.2v3.2M3.2 10h17.6"/><path d="M8 14h2.4v2.4H8z"/></svg>计划</button>
+  <button data-view="log"><svg viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></svg>记录</button>
+  <button data-view="progress"><svg viewBox="0 0 24 24"><path d="M4 19V9.5M9.3 19V5M14.7 19v-6.5M20 19V8"/><path d="M2.6 19h18.8"/></svg>进度</button>
+  <button data-view="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.8"/><path d="M4.8 20.5c1.1-3.8 3.8-5.7 7.2-5.7s6.1 1.9 7.2 5.7"/></svg>我的</button>
+</div></nav>
+
+<!-- 设置弹层 -->
+<div class="modal" id="modal"><div class="modal-box" id="modalBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==========================================================================
+   训练日志 — 单文件离线应用
+   数据保存在浏览器 localStorage（键名 tlog_v1），不上传任何服务器。
+   ========================================================================== */
+'use strict';
+
+/* ------------------------- 1. 基础数据：场景 / 阶段 / 模式 ------------------------- */
+
+const SCENARIOS = [
+  { id:'home',      name:'居家无器械', short:'居家',   icon:'🏠', desc:'只有自重和地面空间' },
+  { id:'homegear',  name:'家中少量器械', short:'器械',  icon:'🏋️', desc:'哑铃 / 弹力带 / 垫子' },
+  { id:'gym',       name:'商业健身房', short:'健身房', icon:'🏟️', desc:'器械齐全，注意排队' },
+  { id:'outdoor',   name:'户外 / 公园', short:'户外',  icon:'🌳', desc:'跑步、单杠、台阶' },
+  { id:'office',    name:'办公室 / 工位', short:'工位', icon:'💼', desc:'久坐间隙的微运动' }
+];
+
+const PHASES = {
+  base:    { name:'适应期',   weeks:'1–4 周',   color:'blue',   focus:'学会动作、建立习惯、关节适应',
+             sets:2, repAdd:0,  cardioMin:18, rpe:'RPE 5–6（还能再做 5 次以上）' },
+  build:   { name:'建设期',   weeks:'5–8 周',   color:'acc',    focus:'增加训练量，提升力量与心肺基础',
+             sets:3, repAdd:2,  cardioMin:25, rpe:'RPE 6–7（还能再做 3–4 次）' },
+  intense: { name:'强化期',   weeks:'9–12 周',  color:'orange', focus:'提高强度，接近力竭但动作不变形',
+             sets:4, repAdd:4,  cardioMin:32, rpe:'RPE 7–8（还能再做 1–3 次）' },
+  deload:  { name:'减量周',   weeks:'13 周',    color:'purple', focus:'主动恢复，让身体吸收前面的训练',
+             sets:2, repAdd:0,  cardioMin:15, rpe:'RPE 4–5（轻松，留足余力）' }
+};
+const PHASE_ORDER = ['base','build','intense','deload'];
+
+const GOALS = {
+  cut:    { name:'减脂 + 保持肌肉', kcal:-400, protein:1.8, note:'热量小幅缺口，蛋白质吃够，力量训练留住肌肉' },
+  bulk:   { name:'增肌为主',       kcal:+300, protein:1.6, note:'热量小幅盈余，力量训练渐进超负荷' },
+  health: { name:'提升体能 / 健康', kcal:0,    protein:1.5, note:'维持热量，心肺与灵活性优先' }
+};
+
+const PATTERN_NAMES = {
+  squat:'深蹲', hinge:'髋铰链', lunge:'弓步/单腿', push:'水平推', vpush:'垂直推',
+  pull:'水平拉', vpull:'垂直拉', core:'核心', calfraise:'小腿', cardio:'有氧',
+  mobility:'活动度', grip:'握力/前臂'
+};
+
+/* ------------------------- 2. 动作库 -------------------------
+   字段：id 名称 eq 器械 p 主模式 m 次要肌群 met 强度分 d 难度 1–5
+        t 时长型（按分钟记） cardio 有氧型 cue 要点 prog/reg 进阶退阶
+   eq: none | dumbbell | band | barbell | machine | cable | pullbar | bench | cardio | office
+   场景覆盖：居家无器械=自重动作，健身房=全部，户外=跑步/单杠/台阶，工位=专属动作
+------------------------------------------------------------ */
+
+const EX = [
+/* --- 深蹲 --- */
+{ id:'bw-squat', name:'自重深蹲', eq:'none', p:'squat', pname:'下肢', m:['腿','臀'], met:5.0, d:1,
+  cues:['脚略比肩宽，脚尖朝外 15°','下蹲时先屈髋再屈膝，膝盖跟脚尖同向','下到能保持腰背中立的最低点'], prog:'sq-pause', reg:'sq-box' },
+{ id:'sq-box', name:'箱式深蹲（坐椅子）', eq:'none', p:'squat', pname:'下肢', m:['腿','臀'], met:4.3, d:1,
+  cues:['坐到椅子边缘再站起，控制下降','起身时脚掌压地、髋部先发力'], prog:'bw-squat' },
+{ id:'sq-pause', name:'停顿深蹲', eq:'none', p:'squat', pname:'下肢', m:['腿','臀'], met:5.5, d:3,
+  cues:['最底部停 2 秒再起身','停顿期间保持核心收紧，不要塌腰'], reg:'bw-squat' },
+{ id:'sq-split', name:'分腿蹲', eq:'none', p:'lunge', pname:'下肢', m:['腿','臀'], met:5.0, d:2,
+  cues:['前后脚间距约一腿长，后膝垂直下沉','前脚全脚掌压地，起身用前腿发力'], prog:'lunge-walk', reg:'bw-squat' },
+{ id:'lunge-walk', name:'行进弓步', eq:'none', p:'lunge', pname:'下肢', m:['腿','臀'], met:5.5, d:3,
+  cues:['每步都要经过单腿支撑的稳定点','眼睛看向前方，躯干保持直立'], reg:'sq-split' },
+{ id:'db-squat', name:'哑铃高脚杯深蹲', eq:'dumbbell', p:'squat', pname:'下肢', m:['腿','臀','核心'], met:5.5, d:2,
+  cues:['哑铃贴近胸口，肘部朝下','下蹲时手肘从两膝之间穿过'], prog:'db-split-squat', reg:'bw-squat' },
+{ id:'db-split-squat', name:'哑铃保加利亚分腿蹲', eq:'dumbbell', p:'lunge', pname:'下肢', m:['腿','臀'], met:6.0, d:4,
+  cues:['后脚搭在椅子/沙发上，重心放在前腿','躯干略前倾，臀部参与更多'], reg:'sq-split' },
+{ id:'bb-squat', name:'杠铃深蹲', eq:'barbell', p:'squat', pname:'下肢', m:['腿','臀','核心'], met:6.0, d:4,
+  cues:['杠铃放在斜方肌上，不压颈椎','吸气压腹，蹲起全程保持躯干角度'], prog:'bb-front-squat', reg:'db-squat' },
+{ id:'bb-front-squat', name:'杠铃前蹲', eq:'barbell', p:'squat', pname:'下肢', m:['腿','核心'], met:6.0, d:5,
+  cues:['杠铃放在前三角肌与锁骨上，肘部抬高','躯干尽量直立，对核心要求更高'], reg:'bb-squat' },
+{ id:'leg-press', name:'腿举机', eq:'machine', p:'squat', pname:'下肢', m:['腿','臀'], met:5.0, d:2,
+  cues:['膝盖不要完全锁死','下放到腰臀不离开靠背的深度'] },
+{ id:'db-stepup', name:'哑铃登阶', eq:'dumbbell', p:'lunge', pname:'下肢', m:['腿','臀'], met:5.5, d:2,
+  cues:['用台阶上的那条腿发力，不要把后脚蹬地','上来时髋部充分伸展'], prog:'db-split-squat' },
+
+/* --- 髋铰链 --- */
+{ id:'glute-bridge', name:'臀桥', eq:'none', p:'hinge', pname:'臀腿后侧', m:['臀','腿'], met:4.0, d:1,
+  cues:['脚跟离臀约一掌，顶髋到肩-髋-膝一条线','顶端夹紧臀部停 1 秒'], prog:'single-glute' },
+{ id:'single-glute', name:'单腿臀桥', eq:'none', p:'hinge', pname:'臀腿后侧', m:['臀','腿'], met:4.5, d:3,
+  cues:['另一条腿抱膝或伸直，骨盆保持水平','两边次数要对称'], reg:'glute-bridge' },
+{ id:'good-morning', name:'自重早安式', eq:'none', p:'hinge', pname:'臀腿后侧', m:['腿','臀'], met:4.5, d:2,
+  cues:['双手抱头或交叉在胸前','屈髋向后坐，背部全程挺直'], prog:'db-rdl' },
+{ id:'db-rdl', name:'哑铃罗马尼亚硬拉', eq:'dumbbell', p:'hinge', pname:'臀腿后侧', m:['腿','臀'], met:5.5, d:3,
+  cues:['膝盖微屈固定，靠屈髋把哑铃沿腿下滑','感觉到大腿后侧拉伸即可，不必碰地'], prog:'bb-deadlift' },
+{ id:'bb-deadlift', name:'杠铃硬拉', eq:'barbell', p:'hinge', pname:'臀腿后侧', m:['腿','臀','背'], met:6.0, d:4,
+  cues:['杠铃贴着小腿，起拉前把背绷紧','用腿把地面蹬开，而不是用手拉'], prog:'bb-rdl', reg:'db-rdl' },
+{ id:'bb-rdl', name:'杠铃罗马尼亚硬拉', eq:'barbell', p:'hinge', pname:'臀腿后侧', m:['腿','臀'], met:6.0, d:4,
+  cues:['杠铃贴腿，髋部向后推','下背保持中立，不追求下放深度'], reg:'db-rdl' },
+{ id:'hip-thrust', name:'杠铃臀推', eq:'barbell', p:'hinge', pname:'臀腿后侧', m:['臀'], met:5.5, d:3,
+  cues:['上背靠在长凳边缘，杠铃加护垫压在髋部','顶到最高点时小腿基本垂直地面'], reg:'glute-bridge' },
+
+/* --- 水平推 --- */
+{ id:'wall-pushup', name:'墙壁俯卧撑', eq:'none', p:'push', pname:'胸/肩/三头', m:['胸','肩','臂'], met:3.5, d:1,
+  cues:['双手撑墙略比肩宽，身体是一条直线','离墙越远越难，用距离调难度'], prog:'incline-pushup' },
+{ id:'incline-pushup', name:'上斜俯卧撑', eq:'none', p:'push', pname:'胸/肩/三头', m:['胸','肩','臂'], met:4.0, d:2,
+  cues:['手撑在桌沿/台阶上，身体从肩到脚保持直线','肘部约 45° 向后，不要完全外展'], prog:'knee-pushup', reg:'wall-pushup' },
+{ id:'knee-pushup', name:'跪姿俯卧撑', eq:'none', p:'push', pname:'胸/肩/三头', m:['胸','肩','臂'], met:4.5, d:2,
+  cues:['膝盖着地但髋部不要塌，身体仍成直线','胸口贴近地面，推起时想象把地面推开'], prog:'pushup', reg:'incline-pushup' },
+{ id:'pushup', name:'标准俯卧撑', eq:'none', p:'push', pname:'胸/肩/三头', m:['胸','肩','臂'], met:5.0, d:3,
+  cues:['手掌在肩正下方略宽，核心收紧不塌腰','下放到底部手肘约 90°'], prog:'pushup-feet', reg:'knee-pushup' },
+{ id:'pushup-feet', name:'垫高脚俯卧撑', eq:'none', p:'push', pname:'胸/肩/三头', m:['胸','肩','臂'], met:6.0, d:4,
+  cues:['脚放在椅子/床上，重心前移','保证肩部稳定，不耸肩'], reg:'pushup' },
+{ id:'db-bench', name:'哑铃卧推', eq:'dumbbell', p:'push', pname:'胸/肩/三头', m:['胸','肩','臂'], met:5.0, d:2,
+  cues:['肩胛骨收紧下沉，贴住凳面','下放到肘部略低于躯干，推起不锁死'], prog:'bb-bench' },
+{ id:'bb-bench', name:'杠铃卧推', eq:'barbell', p:'push', pname:'胸/肩/三头', m:['胸','肩','臂'], met:5.5, d:4,
+  cues:['双脚踩实，肩胛收紧形成稳定支点','杠铃落在胸骨中下部，手腕保持中立'], reg:'db-bench' },
+{ id:'db-fly', name:'哑铃飞鸟', eq:'dumbbell', p:'push', pname:'胸/肩/三头', m:['胸'], met:4.5, d:2,
+  cues:['肘部微屈固定角度，像抱树一样打开','重量宁轻勿重，感受胸部拉伸'] },
+{ id:'dips', name:'双杠臂屈伸', eq:'pullbar', p:'push', pname:'胸/肩/三头', m:['胸','臂','肩'], met:6.5, d:4,
+  cues:['身体略前倾偏胸，直立偏三头','下放到肩部略低于肘部即可'], prog:'weighted-dip', reg:'bench-dip' },
+{ id:'bench-dip', name:'椅子臂屈伸', eq:'none', p:'push', pname:'胸/肩/三头', m:['臂','肩'], met:4.5, d:2,
+  cues:['手撑椅子边缘，背靠椅子下放','肘部向后弯，不要向外张'], prog:'dips' },
+{ id:'band-pushup', name:'弹力带抗阻俯卧撑', eq:'band', p:'push', pname:'胸/肩/三头', m:['胸','肩','臂'], met:5.5, d:3,
+  cues:['弹力带绕过上背，双手压住两端','推到顶端时对抗弹力带阻力'], reg:'pushup' },
+
+/* --- 垂直推 --- */
+{ id:'pike-pushup', name:'派克俯卧撑', eq:'none', p:'vpush', pname:'肩/三头', m:['肩','臂'], met:5.5, d:3,
+  cues:['臀部抬高成倒 V，头顶朝地','下放时头从前臂之间穿过'], prog:'pike-feet' },
+{ id:'pike-feet', name:'垫高脚派克俯卧撑', eq:'none', p:'vpush', pname:'肩/三头', m:['肩','臂'], met:6.0, d:4,
+  cues:['脚垫高后更接近倒立推','核心收紧，避免腰部下塌'], reg:'pike-pushup' },
+{ id:'db-ohp', name:'哑铃肩推', eq:'dumbbell', p:'vpush', pname:'肩/三头', m:['肩','臂'], met:5.0, d:2,
+  cues:['核心收紧，肋骨不要外翻','推到头顶正上方，手腕在肘部正上'], prog:'bb-ohp' },
+{ id:'bb-ohp', name:'杠铃站姿肩推', eq:'barbell', p:'vpush', pname:'肩/三头', m:['肩','臂','核心'], met:5.5, d:4,
+  cues:['杠铃放在锁骨前，推起时头略后让位','推到位后头回到手臂之间'], reg:'db-ohp' },
+{ id:'lateral-raise', name:'哑铃侧平举', eq:'dumbbell', p:'vpush', pname:'肩/三头', m:['肩'], met:3.8, d:2,
+  cues:['手肘微屈，用肘部带动向上抬','抬到与肩同高即可，避免耸肩'] },
+
+/* --- 水平拉 --- */
+{ id:'table-row', name:'桌下反向划船', eq:'none', p:'pull', pname:'背/二头', m:['背','臂'], met:4.5, d:2,
+  cues:['钻到结实的桌子下，双手抓住桌沿','身体绷直，胸口拉向桌沿'], prog:'towel-row' },
+{ id:'towel-row', name:'毛巾等长划船', eq:'none', p:'pull', pname:'背/二头', m:['背','臂'], met:4.0, d:1,
+  cues:['毛巾套住门把手或柱子，双手向后拉紧','保持 20–30 秒，肩胛骨主动后收'], prog:'table-row' },
+{ id:'band-row', name:'弹力带划船', eq:'band', p:'pull', pname:'背/二头', m:['背','臂'], met:4.5, d:2,
+  cues:['把弹力带固定在门/床脚，拉到腹部','先收肩胛再屈肘，不要用腰借力'], prog:'db-row' },
+{ id:'db-row', name:'哑铃单臂划船', eq:'dumbbell', p:'pull', pname:'背/二头', m:['背','臂'], met:5.0, d:2,
+  cues:['一手撑凳，背部保持水平','把哑铃拉向髋部，肘部贴近身体'], prog:'bb-row' },
+{ id:'bb-row', name:'杠铃俯身划船', eq:'barbell', p:'pull', pname:'背/二头', m:['背','臂','核心'], met:5.5, d:4,
+  cues:['屈髋俯身约 45°，背部挺直','拉到腹部，不要靠甩腰'], reg:'db-row' },
+{ id:'cable-row', name:'坐姿绳索划船', eq:'cable', p:'pull', pname:'背/二头', m:['背','臂'], met:4.5, d:2,
+  cues:['胸部挺起，拉到腹部时肩胛后收','回放时控制，不要被重量带着走'] },
+{ id:'face-pull', name:'绳索面拉', eq:'cable', p:'pull', pname:'背/二头', m:['背','肩'], met:3.8, d:2,
+  cues:['把绳子拉向面部，肘部高于手腕','对圆肩和久坐非常友好，可多做'] },
+
+/* --- 垂直拉 --- */
+{ id:'band-pulldown', name:'弹力带高位下拉', eq:'band', p:'vpull', pname:'背/二头', m:['背','臂'], met:4.5, d:2,
+  cues:['弹力带固定在门框上方，跪姿或站姿','肘部向下向后拉，肩胛先下沉'], prog:'pullup' },
+{ id:'lat-pulldown', name:'高位下拉机', eq:'machine', p:'vpull', pname:'背/二头', m:['背','臂'], met:4.5, d:1,
+  cues:['宽握，把杆拉到锁骨附近','不要后仰甩重量，控制回放'], prog:'pullup' },
+{ id:'pullup', name:'引体向上', eq:'pullbar', p:'vpull', pname:'背/二头', m:['背','臂'], met:8.0, d:5,
+  cues:['肩胛先下沉再屈肘，避免耸肩','下放到手臂接近伸直'], prog:'weighted-pullup', reg:'negative-pullup' },
+{ id:'negative-pullup', name:'离心引体', eq:'pullbar', p:'vpull', pname:'背/二头', m:['背','臂'], met:6.0, d:4,
+  cues:['跳上去或用椅子到顶端，用 5 秒慢慢下放','每一次都要控制，不要求次数'], prog:'pullup' },
+{ id:'weighted-pullup', name:'负重引体', eq:'pullbar', p:'vpull', pname:'背/二头', m:['背','臂'], met:8.5, d:5,
+  cues:['用负重腰带或双膝夹哑铃','保持动作全幅度，重量宁轻勿重'], reg:'pullup' },
+
+/* --- 核心 --- */
+{ id:'plank', name:'平板支撑', eq:'none', p:'core', pname:'核心', m:['核心'], met:3.8, d:1, t:true,
+  cues:['肘在肩正下方，身体从头到脚跟一条线','夹紧臀部，不要让腰塌下去'], prog:'plank-lift' },
+{ id:'plank-lift', name:'平板支撑交替抬腿', eq:'none', p:'core', pname:'核心', m:['核心','臀'], met:4.5, d:2, t:true,
+  cues:['抬腿时骨盆不要跟着转','慢慢抬、慢慢放，全程收紧'], reg:'plank' },
+{ id:'deadbug', name:'死虫式', eq:'none', p:'core', pname:'核心', m:['核心'], met:3.5, d:1,
+  cues:['腰始终贴地，对侧手脚同时伸展','呼气时伸展，吸气时收回'], prog:'hollow-hold' },
+{ id:'hollow-hold', name:'空心支撑', eq:'none', p:'core', pname:'核心', m:['核心'], met:4.0, d:2, t:true,
+  cues:['下背压实地面，肩和腿同时离地','腰部离地就降低难度或结束'], reg:'deadbug' },
+{ id:'side-plank', name:'侧平板', eq:'none', p:'core', pname:'核心', m:['核心'], met:3.8, d:2, t:true,
+  cues:['肘在肩正下方，髋部向上顶','身体成一条直线，不要前后倒'], prog:'side-plank-dip' },
+{ id:'side-plank-dip', name:'侧平板转髋', eq:'none', p:'core', pname:'核心', m:['核心'], met:4.5, d:3, t:true,
+  cues:['髋部向下沉再抬起，控制节奏','肩部保持稳定'], reg:'side-plank' },
+{ id:'birddog', name:'鸟狗式', eq:'none', p:'core', pname:'核心', m:['核心','背'], met:3.5, d:1,
+  cues:['对侧手脚伸展，骨盆保持水平','伸展 2 秒后回到中间，动作要慢'], prog:'plank-lift' },
+{ id:'russian-twist', name:'俄罗斯转体', eq:'none', p:'core', pname:'核心', m:['核心'], met:4.0, d:2,
+  cues:['躯干后仰约 45°，转体时带动肩膀','不要只动手臂，速度放慢'], prog:'db-russian' },
+{ id:'db-russian', name:'负重俄罗斯转体', eq:'dumbbell', p:'core', pname:'核心', m:['核心'], met:4.5, d:3,
+  cues:['双手抱哑铃在胸前，转体幅度以腰部舒适为准','控制离心，不要甩'], reg:'russian-twist' },
+{ id:'mountain-climber', name:'登山跑', eq:'none', p:'core', pname:'核心', m:['核心','腿'], met:8.0, d:3, t:true,
+  cues:['手撑地，膝盖交替快速向胸口收','臀部不要上下起伏，核心稳住'], prog:'mountain-fast' },
+{ id:'mountain-fast', name:'快速登山跑', eq:'none', p:'core', pname:'核心', m:['核心','腿'], met:9.5, d:4, t:true,
+  cues:['节奏更快，但肩和髋的稳定性不能丢','用呼吸节奏控制强度'], reg:'mountain-climber' },
+{ id:'leg-raise', name:'仰卧举腿', eq:'none', p:'core', pname:'核心', m:['核心'], met:4.0, d:2,
+  cues:['下背贴地，腿下放时不触地','控制下放速度，不要靠惯性'], prog:'hanging-knee' },
+{ id:'hanging-knee', name:'悬垂举膝', eq:'pullbar', p:'core', pname:'核心', m:['核心','臂'], met:5.5, d:4,
+  cues:['悬挂时肩胛收紧，膝盖抬向胸口','不要摆荡，控制回放'], reg:'leg-raise' },
+
+/* --- 小腿 --- */
+{ id:'calf-raise', name:'站姿提踵', eq:'none', p:'calfraise', pname:'小腿', m:['腿'], met:3.8, d:1,
+  cues:['前脚掌踩在台阶边缘，脚跟下沉再顶起','顶端停 1 秒，感受小腿收紧'], prog:'single-calf' },
+{ id:'single-calf', name:'单腿提踵', eq:'none', p:'calfraise', pname:'小腿', m:['腿'], met:4.3, d:2,
+  cues:['单腿站立，手扶墙保持平衡','两边次数要一样'], reg:'calf-raise' },
+
+/* --- 有氧 / 心肺 --- */
+{ id:'jump-rope', name:'跳绳', eq:'cardio', p:'cardio', pname:'心肺', m:['心肺','腿'], met:11.0, d:2, t:true, cardio:true,
+  cues:['手腕摇绳，跳起高度够过绳即可','落地轻，膝盖微屈缓冲'], reg:'march' },
+{ id:'jumping-jack', name:'开合跳', eq:'none', p:'cardio', pname:'心肺', m:['心肺','腿'], met:8.0, d:1, t:true, cardio:true,
+  cues:['落地缓冲，膝盖不要内扣','手臂在头顶上方击掌'], prog:'jump-rope' },
+{ id:'march', name:'原地踏步', eq:'none', p:'cardio', pname:'心肺', m:['心肺','腿'], met:4.0, d:1, t:true, cardio:true,
+  cues:['抬膝到髋部高度，手臂自然摆动','可以边看剧边做，适合零基础'], prog:'jumping-jack' },
+{ id:'squat-jump', name:'深蹲跳', eq:'none', p:'cardio', pname:'心肺', m:['心肺','腿','臀'], met:10.0, d:4, t:true, cardio:true,
+  cues:['落地时膝盖弯曲缓冲，声音越轻越好','跳起高度不必太高，动作质量优先'], prog:'burpee', reg:'jumping-jack' },
+{ id:'burpee', name:'波比跳', eq:'none', p:'cardio', pname:'心肺', m:['心肺','全身'], met:11.0, d:5, t:true, cardio:true,
+  cues:['下蹲-撑地-后跳-俯卧撑-收腿-起跳','累了可以去掉俯卧撑或跳跃部分'], reg:'squat-jump' },
+{ id:'shadowbox', name:'空击拳（影子拳）', eq:'none', p:'cardio', pname:'心肺', m:['心肺','肩'], met:6.0, d:1, t:true, cardio:true,
+  cues:['站架保持，出拳后立刻收回护脸','3 分钟一回合，休 1 分钟'] },
+{ id:'jog', name:'慢跑', eq:'none', p:'cardio', pname:'心肺', m:['心肺','腿'], met:8.3, d:1, t:true, cardio:true, outdoorOnly:true,
+  cues:['能说短句的配速，大约 7:00/km','步子小一点、频率快一点更护膝'], prog:'run' },
+{ id:'run', name:'跑步', eq:'none', p:'cardio', pname:'心肺', m:['心肺','腿'], met:9.8, d:2, t:true, cardio:true, outdoorOnly:true,
+  cues:['6:00/km 左右的配速','身体略前倾，落地在身体正下方'], prog:'run-fast', reg:'jog' },
+{ id:'run-fast', name:'快跑 / 间歇跑', eq:'none', p:'cardio', pname:'心肺', m:['心肺','腿'], met:11.0, d:4, t:true, cardio:true, outdoorOnly:true,
+  cues:['快跑 1 分钟 + 慢走 2 分钟，循环','每周最多 2 次，给膝盖留恢复时间'], reg:'run' },
+{ id:'brisk-walk', name:'快走', eq:'none', p:'cardio', pname:'心肺', m:['心肺','腿'], met:4.3, d:1, t:true, cardio:true,
+  cues:['步幅稍大、速度接近走得快但还能说话','摆臂，不要低头看手机'], prog:'jog' },
+{ id:'stair', name:'爬楼梯', eq:'none', p:'cardio', pname:'心肺', m:['心肺','腿','臀'], met:8.8, d:2, t:true, cardio:true,
+  cues:['一步一阶，上楼用力、下楼坐电梯保护膝盖','身体略前倾，用臀部发力'], prog:'stair-run' },
+{ id:'stair-run', name:'跑楼梯', eq:'none', p:'cardio', pname:'心肺', m:['心肺','腿'], met:11.0, d:4, t:true, cardio:true,
+  cues:['快速上楼，下楼慢走恢复','注意台阶防滑'], reg:'stair' },
+{ id:'treadmill-walk', name:'跑步机快走（坡度）', eq:'cardio', p:'cardio', pname:'心肺', m:['心肺','腿'], met:5.3, d:1, t:true, cardio:true,
+  cues:['坡度 8–12%，速度 4–5 km/h','不要扶扶手，让身体自己平衡'], prog:'treadmill-run' },
+{ id:'treadmill-run', name:'跑步机跑步', eq:'cardio', p:'cardio', pname:'心肺', m:['心肺','腿'], met:9.0, d:2, t:true, cardio:true,
+  cues:['坡度 1% 模拟户外风阻','步频保持稳定，不要跨大步'], reg:'treadmill-walk' },
+{ id:'bike', name:'动感单车 / 骑行', eq:'cardio', p:'cardio', pname:'心肺', m:['心肺','腿'], met:7.0, d:1, t:true, cardio:true,
+  cues:['座位高度以踩到底膝盖微屈为准','核心收紧，不要把体重全压在车把上'] },
+{ id:'elliptical', name:'椭圆机', eq:'cardio', p:'cardio', pname:'心肺', m:['心肺','腿'], met:5.5, d:1, t:true, cardio:true,
+  cues:['保持躯干直立，脚掌贴实踏板','阻力调到需要用力蹬但仍能匀速'] },
+{ id:'rower', name:'划船机', eq:'cardio', p:'cardio', pname:'心肺', m:['心肺','背','腿'], met:7.0, d:2, t:true, cardio:true,
+  cues:['腿蹬-身体后倒-手臂拉，顺序不能乱','回桨顺序相反：手-身-腿'] },
+{ id:'hike', name:'徒步 / 爬山', eq:'none', p:'cardio', pname:'心肺', m:['心肺','腿'], met:6.5, d:2, t:true, cardio:true,
+  cues:['上坡用臀部发力，下坡控制速度','带够水，别在正午暴晒时段走'] },
+{ id:'ball', name:'球类运动（篮球/羽毛球）', eq:'none', p:'cardio', pname:'心肺', m:['心肺','全身'], met:6.5, d:2, t:true, cardio:true,
+  cues:['当作有氧 + 敏捷训练，注意热身脚踝','强度以中间能补水休息为准'] },
+{ id:'swim', name:'游泳', eq:'cardio', p:'cardio', pname:'心肺', m:['心肺','背','肩'], met:6.0, d:2, t:true, cardio:true,
+  cues:['自由泳中等强度，注意呼吸节奏','肩部先充分活动开'] },
+
+/* --- 活动度 / 恢复 --- */
+{ id:'mob-hip', name:'髋部 90/90 转换', eq:'none', p:'mobility', pname:'活动度', m:['髋'], met:2.5, d:1, t:true,
+  cues:['坐姿双腿成 90°，左右交替转髋','动作慢，遇到紧的地方停 2 秒呼吸'] },
+{ id:'mob-thoracic', name:'胸椎旋转', eq:'none', p:'mobility', pname:'活动度', m:['背','肩'], met:2.5, d:1, t:true,
+  cues:['四点跪姿，一手抱头向上打开胸椎','眼睛跟着手肘走，呼气时转'] },
+{ id:'mob-hamstring', name:'腘绳肌拉伸', eq:'none', p:'mobility', pname:'活动度', m:['腿'], met:2.3, d:1, t:true,
+  cues:['坐姿单腿伸直，从髋部折叠身体','保持 30 秒，不要弹震'] },
+{ id:'mob-calf', name:'小腿拉伸', eq:'none', p:'mobility', pname:'活动度', m:['腿'], met:2.3, d:1, t:true,
+  cues:['弓步推墙，后脚跟压地','膝盖伸直拉腓肠肌，微屈拉比目鱼肌'] },
+{ id:'breath', name:'呼吸放松（4-7-8）', eq:'none', p:'mobility', pname:'活动度', m:['核心'], met:1.8, d:1, t:true,
+  cues:['吸气 4 秒、屏息 7 秒、呼气 8 秒','睡前或训练后做 5 轮，降低交感神经兴奋'] },
+
+/* --- 办公室 --- */
+{ id:'of-sitstand', name:'坐站转换', eq:'office', p:'squat', pname:'下肢', m:['腿','臀'], met:3.0, d:1,
+  cues:['不用手撑，站起来时臀部夹紧','每小时做 10 次，抵消久坐'], prog:'of-squat' },
+{ id:'of-squat', name:'工位深蹲', eq:'office', p:'squat', pname:'下肢', m:['腿','臀'], met:4.5, d:2,
+  cues:['椅子推到身后作为深度参考','下蹲到轻触椅面即起身'], reg:'of-sitstand' },
+{ id:'of-wallpush', name:'墙壁俯卧撑', eq:'office', p:'push', pname:'胸/肩/三头', m:['胸','肩','臂'], met:3.5, d:1,
+  cues:['离墙一步，身体成直线','做 10–15 次，肩胛骨后收'], prog:'of-deskpush' },
+{ id:'of-deskpush', name:'桌沿俯卧撑', eq:'office', p:'push', pname:'胸/肩/三头', m:['胸','肩','臂'], met:4.0, d:2,
+  cues:['手撑桌沿，脚后移增加难度','桌子必须稳，别用带轮子的'], reg:'of-wallpush' },
+{ id:'of-calf', name:'坐姿提踵', eq:'office', p:'calfraise', pname:'小腿', m:['腿'], met:2.8, d:1,
+  cues:['脚掌踩地，脚跟尽量抬高','开会时也能做，促进下肢血液回流'] },
+{ id:'of-neck', name:'颈部与肩胛放松', eq:'office', p:'mobility', pname:'活动度', m:['肩','背'], met:2.2, d:1, t:true,
+  cues:['下巴微收，缓慢左右转头各 5 次','耸肩到耳朵再放松，重复 10 次'] },
+{ id:'of-hipflexor', name:'站姿髋屈肌拉伸', eq:'office', p:'mobility', pname:'活动度', m:['髋'], met:2.3, d:1, t:true,
+  cues:['弓步，后侧髋部向前推，夹紧后侧臀部','每侧 30 秒，久坐人群重点'] },
+{ id:'of-walk', name:'走动 / 爬楼', eq:'office', p:'cardio', pname:'心肺', m:['心肺','腿'], met:4.0, d:1, t:true, cardio:true,
+  cues:['每坐 45–60 分钟起身走 3–5 分钟','能走楼梯就不坐电梯'], prog:'stair' }
+];
+
+const EXMAP = {};
+EX.forEach(e => EXMAP[e.id] = e);
+
+/* ------------------------- 3. 工具函数 ------------------------- */
+
+const $  = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const pad2 = n => String(n).padStart(2, '0');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const round1 = v => Math.round(v * 10) / 10;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+function fmtDate(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function todayStr(){ return fmtDate(new Date()); }
+function parseDate(s){ const a = String(s).split('-').map(Number); return new Date(a[0], a[1] - 1, a[2]); }
+function addDays(s, n){ const d = parseDate(s); d.setDate(d.getDate() + n); return fmtDate(d); }
+function dayDiff(a, b){ return Math.round((parseDate(b) - parseDate(a)) / 86400000); }
+function dstr(s){ const d = parseDate(s); const t = parseDate(todayStr()); const k = dayDiff(s, todayStr());
+  if (k === 0) return '今天'; if (k === 1) return '昨天'; if (k === -1) return '明天';
+  if (k > 1 && k < 7) return k + ' 天前';
+  return (d.getMonth() + 1) + '月' + d.getDate() + '日' + (d.getFullYear() !== t.getFullYear() ? '（' + d.getFullYear() + '）' : ''); }
+function weekdayCN(i){ return ['周日','周一','周二','周三','周四','周五','周六'][i]; }
+function fmtNum(n){ return Math.round(n).toLocaleString('zh-CN'); }
+function pct(a, b){ return b > 0 ? clamp(a / b * 100, 0, 100) : 0; }
+function sum(arr, f){ return arr.reduce((s, x) => s + (f ? f(x) : x), 0); }
+function haptic(ms){ if (navigator.vibrate) { try { navigator.vibrate(ms || 8); } catch (e) {} } }
+
+let toastTimer = null;
+function toast(msg){
+  const el = $('#toast'); if (!el) return;
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
+}
+
+function openModal(html){ const m = $('#modal'); $('#modalBox').innerHTML = html; m.classList.add('on'); }
+function closeModal(){ $('#modal').classList.remove('on'); }
+
+/* ------------------------- 4. 状态与持久化 ------------------------- */
+
+const STORE_KEY = 'tlog_v1';
+let storageOK = true;
+let memoryStore = null;
+
+function defaultProfile(){
+  return { sex:'m', age:30, height:175, weight:75, bodyfat:18,
+           activity:1.3, goal:'cut', autoKcal:true, kcalManual:2000,
+           days:4, daysAvail:[1,2,4,6], time:45, equip:['dumbbell','band'] };
+}
+function defaultState(){
+  const t = todayStr();
+  return {
+    version: 1,
+    createdAt: t,
+    profile: defaultProfile(),
+    scenario: 'home',
+    programStart: t,
+    logs: [],
+    metrics: [],
+    favorites: [],
+    customScenarios: [],
+    ui: { view:'home', lastDate: t, lastBackup: null }
+  };
+}
+
+function loadState(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      return normalizeState(s);
+    }
+  } catch (e) {
+    console.warn('读取本地数据失败', e);
+    toast('本地数据读取失败，已使用默认值');
+  }
+  return defaultState();
+}
+
+function normalizeState(s){
+  const d = defaultState();
+  if (!s || typeof s !== 'object') return d;
+  const out = Object.assign({}, d, s);
+  out.profile = Object.assign({}, d.profile, s.profile || {});
+  out.ui = Object.assign({}, d.ui, s.ui || {});
+  out.logs = Array.isArray(s.logs) ? s.logs.filter(x => x && x.date) : [];
+  out.metrics = Array.isArray(s.metrics) ? s.metrics : [];
+  out.favorites = Array.isArray(s.favorites) ? s.favorites : [];
+  out.customScenarios = Array.isArray(s.customScenarios) ? s.customScenarios : [];
+  out.programStart = out.programStart || out.createdAt || todayStr();
+  if (!SCENARIOS.some(x => x.id === out.scenario)) out.scenario = 'home';
+  return out;
+}
+
+function saveState(){
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(S));
+    storageOK = true;
+  } catch (e) {
+    storageOK = false;
+    memoryStore = JSON.stringify(S);
+    console.warn('保存失败', e);
+    toast('⚠️ 浏览器拒绝写入本地存储，数据仅本次有效，请尽快导出备份');
+  }
+}
+
+let saveTimer = null, savePending = false;
+/* 输入时频繁写 localStorage 会卡，合并成 300ms 一次写入 */
+function debouncedSave(){
+  savePending = true;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function(){ saveTimer = null; if (savePending) { savePending = false; saveState(); } }, 300);
+}
+function flushSave(){
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  savePending = false;
+  saveState();
+}
+
+let S = null;
+
+/* ------------------------- 5. 身体数据与热量计算 ------------------------- */
+
+/* Mifflin-St Jeor（默认，适用最广） */
+function bmrMifflin(p){
+  const base = 10 * p.weight + 6.25 * p.height - 5 * p.age;
+  return p.sex === 'm' ? base + 5 : base - 161;
+}
+/* Katch-McArdle（已知体脂时更准） */
+function bmrKatch(p){
+  if (!p.bodyfat || p.bodyfat <= 3) return null;
+  const lbm = p.weight * (1 - p.bodyfat / 100);
+  return 370 + 21.6 * lbm;
+}
+function bmrOf(p){ return Math.round(bmrMifflin(p)); }
+
+function bmiOf(p){ return p.height > 0 ? p.weight / Math.pow(p.height / 100, 2) : 0; }
+function bmiLabel(b){
+  if (b < 18.5) return { t:'偏瘦', c:'blue' };
+  if (b < 24)   return { t:'正常', c:'acc' };
+  if (b < 28)   return { t:'超重', c:'warn' };
+  return { t:'肥胖', c:'bad' };
+}
+function leanMass(p){ return p.weight * (1 - (p.bodyfat || 0) / 100); }
+
+/* 近 N 天平均每天的训练消耗（来自日志），用于 TDEE 叠加 */
+function avgBurn(days){
+  const n = days || 14;
+  const today = todayStr();
+  let total = 0;
+  (S.logs || []).forEach(l => {
+    const diff = dayDiff(l.date, today);
+    if (diff >= 0 && diff < n) total += l.kcal || 0;
+  });
+  return total / n;
+}
+
+/* 每日总消耗 = 基础代谢 × 非运动活动系数 + 训练消耗均值
+   活动系数只描述“不训练时的日常活动”，训练量单独加，避免重复计算。 */
+function neatOf(p){ return Math.round(bmrOf(p) * p.activity); }
+function tdeeOf(p){
+  return Math.round(neatOf(p) + avgBurn(14));
+}
+
+/* 某目标下的每日摄入目标 */
+function kcalTarget(p, goal){
+  const g = GOALS[goal] || GOALS.cut;
+  const bmr = bmrOf(p);
+  let t = tdeeOf(p) + g.kcal;
+  t = Math.max(t, Math.round(bmr * 1.1));   // 不低于基础代谢的 1.1 倍
+  return Math.round(t / 10) * 10;
+}
+function proteinTarget(p, goal){ return Math.round(p.weight * (GOALS[goal] || GOALS.cut).protein); }
+
+/* 单次运动消耗：kcal = MET × 3.5 × 体重(kg) / 200 × 分钟 */
+function kcalMET(met, weightKg, minutes){
+  return met * 3.5 * weightKg / 200 * Math.max(0, minutes);
+}
+
+/* 一次训练会话的预估消耗 */
+function sessionKcal(session, weightKg, scenario){
+  const w = weightKg || S.profile.weight;
+  let total = 0;
+  (session.exercises || []).forEach(e => {
+    const min = exMinutes(e);
+    total += kcalMET(e.met, w, min) * (e.type === 'cardio' ? 0.95 : 0.78);
+  });
+  return Math.round(total);
+}
+function exMinutes(e){
+  if (e.type === 'cardio') return (e.minutes || 20);
+  if (e.type === 'time') return Math.max(1, (e.sets || 1) * ((e.hold || 30) + 20) / 60);
+  const reps = (e.reps || 10) * (e.sets || 1);
+  const rest = (e.rest || 60) * Math.max(0, (e.sets || 1) - 1);
+  return Math.max(1, (reps / 22 * 60 + rest) / 60);
+}
+
+/* 手动记录的一次运动（记录页用） */
+function manualKcal(met, weightKg, minutes){ return Math.round(kcalMET(met, weightKg, minutes)); }
+
+/* ------------------------- 6. 阶段 / 等级 / 计划生成 ------------------------- */
+
+function programWeek(){
+  return Math.max(1, Math.floor(dayDiff(S.programStart, todayStr()) / 7) + 1);
+}
+function phaseOf(week){
+  const idx = Math.floor((Math.max(1, week) - 1) / 4);
+  return { key: PHASE_ORDER[idx % 4], block: Math.floor(idx / 4) + 1 };
+}
+function phaseMeta(key){ return PHASES[key] || PHASES.base; }
+
+/* 等级：由日志推导。每完成一次训练，按反馈增加“进度点”。 */
+function progressPoints(){
+  let p = 0;
+  (S.logs || []).forEach(l => {
+    if (l.kind !== 'session') return;
+    p += l.feedback === 'easy' ? 2 : l.feedback === 'hard' ? 0.5 : 1;
+  });
+  return p;
+}
+function levelOf(){
+  const pts = progressPoints();
+  const lv = Math.floor(pts / 4);          // 4 次“适中”训练升 1 级
+  return { level: clamp(lv, 0, 12), pts: round1(pts), toNext: round1(4 - (pts % 4)) };
+}
+
+function currentScenario(){
+  return SCENARIOS.find(x => x.id === S.scenario) || SCENARIOS[0];
+}
+
+function eqAllowed(eq){
+  const s = S.scenario;
+  if (eq === 'office') return s === 'office';
+  if (eq === 'none') return true;
+  if (s === 'office') return false;
+  if (s === 'home') return false;
+  if (s === 'outdoor') return ['pullbar'].includes(eq);
+  if (s === 'homegear') return ['dumbbell','band'].includes(eq);
+  return true;   // gym 全开
+}
+function exAvailable(e){
+  if (!eqAllowed(e.eq)) return false;
+  if (e.outdoorOnly && S.scenario !== 'outdoor') return false;
+  if (S.scenario === 'office' && e.eq !== 'office' && !['none'].includes(e.eq)) return false;
+  if (S.scenario === 'office' && e.eq === 'none') return false; // 工位场景只用微运动库
+  return true;
+}
+
+/* 近 14 天各肌群组数 */
+function muscleVolume(days){
+  const n = days || 14;
+  const out = {};
+  (S.logs || []).forEach(l => {
+    if (l.kind !== 'session') return;
+    const d = dayDiff(l.date, todayStr());
+    if (d < 0 || d >= n) return;
+    (l.exercises || []).forEach(x => {
+      const ex = EXMAP[x.id];
+      if (!ex) return;
+      const w = (x.sets || 1) * (x.done ? 1 : 0.5);
+      (ex.m || []).forEach(m => { out[m] = (out[m] || 0) + w; });
+    });
+  });
+  return out;
+}
+
+/* 按目标/阶段决定每周课表结构 */
+function weeklyTemplate(goal, days){
+  const S1 = 'fullA', S2 = 'fullB';
+  const lower = 'lower', upper = 'upper', cardio = 'cardio';
+  if (goal === 'bulk') {
+    if (days >= 5) return [S1, S2, cardio, lower, upper];
+    if (days === 4) return [lower, upper, lower, upper];
+    if (days === 3) return [S1, S2, S1];
+    return [S1, S2];
+  }
+  if (goal === 'health') {
+    if (days >= 5) return [S1, cardio, S2, cardio, 'mobility'];
+    if (days === 4) return [S1, cardio, S2, cardio];
+    if (days === 3) return [S1, cardio, S2];
+    return [S1, cardio];
+  }
+  /* cut：力量保肌 + 有氧加消耗 */
+  if (days >= 5) return [S1, cardio, S2, cardio, 'mobility'];
+  if (days === 4) return [lower, upper, cardio, S1];
+  if (days === 3) return [S1, cardio, S2];
+  return [S1, cardio];
+}
+
+const TYPE_LABEL = {
+  fullA:'全身 A', fullB:'全身 B', lower:'下肢', upper:'上肢',
+  cardio:'有氧 / 心肺', mobility:'活动度与恢复'
+};
+
+/* 每个课型包含哪些动作模式（按优先级） */
+const SESSION_SLOTS = {
+  fullA: [ {p:['squat'], kind:'main'}, {p:['push'], kind:'main'}, {p:['pull','vpull'], kind:'main'},
+           {p:['hinge'], kind:'acc'}, {p:['core'], kind:'acc'}, {p:['calfraise','lunge'], kind:'acc'} ],
+  fullB: [ {p:['hinge'], kind:'main'}, {p:['vpush'], kind:'main'}, {p:['pull','vpull'], kind:'main'},
+           {p:['lunge','squat'], kind:'acc'}, {p:['core'], kind:'acc'}, {p:['calfraise'], kind:'acc'} ],
+  lower: [ {p:['squat'], kind:'main'}, {p:['hinge'], kind:'main'}, {p:['lunge'], kind:'acc'},
+           {p:['calfraise'], kind:'acc'}, {p:['core'], kind:'acc'} ],
+  upper: [ {p:['push'], kind:'main'}, {p:['pull','vpull'], kind:'main'}, {p:['vpush'], kind:'acc'},
+           {p:['pull'], kind:'acc'}, {p:['core'], kind:'acc'} ],
+  cardio: [ {p:['cardio'], kind:'cardio'} ],
+  mobility: [ {p:['mobility'], kind:'mobility'} ]
+};
+
+function pickExercise(patterns, exclude, level, preferMuscle, rnd){
+  const R = rnd || Math.random;
+  const cands = EX.filter(e => exAvailable(e) && patterns.includes(e.p) && !exclude.includes(e.id));
+  if (!cands.length) return null;
+  const scored = cands.map(e => {
+    let sc = 0;
+    sc += (5 - Math.abs(e.d - clamp(level + 1, 1, 5))) * 1.4;      // 难度贴近当前等级
+    sc += R() * 1.4;                                                // 同优先级内轮换
+    if (preferMuscle && (e.m || []).some(m => preferMuscle[m])) sc += 2.6;
+    return { e, sc };
+  }).sort((a, b) => b.sc - a.sc);
+  return scored[0].e;
+}
+
+function volumePrescription(phaseKey, level, kind){
+  const add = Math.floor(level / 3);
+  if (kind === 'cardio') {
+    return { minutes: phaseMeta(phaseKey).cardioMin + add * 5, sets: 1 };
+  }
+  if (kind === 'mobility') return { minutes: 8, sets: 1 };
+  const baseSets = phaseMeta(phaseKey).sets;
+  const sets = clamp(baseSets + (level >= 6 ? 1 : 0), 2, 6);
+  const reps = (kind === 'main' ? 10 : 12) + phaseMeta(phaseKey).repAdd + add;
+  return { sets, reps: clamp(reps, 6, 25) };
+}
+
+function buildSession(type, dateStr, opts){
+  const o = opts || {};
+  const phaseKey = o.phaseKey || phaseOf(programWeek()).key;
+  const lv = o.level != null ? o.level : levelOf().level;
+  const pm = o.priorityMuscles || {};
+  const rnd = o.rnd || Math.random;
+  const slots = SESSION_SLOTS[type] || SESSION_SLOTS.fullA;
+  const used = [];
+  const exercises = [];
+  const maxEx = S.scenario === 'office' ? 4 : Math.max(4, Math.min(7, Math.round(S.profile.time / 8)));
+  let idx = 0;
+
+  for (const slot of slots) {
+    if (exercises.length >= maxEx) break;
+    if (slot.kind === 'cardio' || slot.kind === 'mobility') {
+      const e = pickExercise(slot.p, used, lv, null, rnd);
+      if (!e) continue;
+      const pr = volumePrescription(phaseKey, lv, slot.kind);
+      used.push(e.id);
+      exercises.push({
+        id: e.id, name: e.name, type: e.cardio ? 'cardio' : 'time',
+        minutes: pr.minutes, hold: e.t ? 45 : 30, sets: 1,
+        met: e.met, rest: 0, kind: slot.kind, cues: e.cues, pattern: e.p
+      });
+      if (slot.kind === 'cardio') break;
+      continue;
+    }
+    const e = pickExercise(slot.p, used, lv, pm, rnd);
+    if (!e) continue;
+    used.push(e.id);
+    const pr = volumePrescription(phaseKey, lv, slot.kind);
+    const oneLeg = /单腿|分腿|保加利亚|登阶/.test(e.name);
+    exercises.push({
+      id: e.id, name: e.name, type: e.t ? 'time' : 'reps',
+      sets: pr.sets,
+      reps: e.t ? undefined : (oneLeg ? Math.max(6, Math.round(pr.reps * 0.6)) : pr.reps),
+      hold: e.t ? clamp(30 + lv * 3, 20, 90) : undefined,
+      met: e.met, rest: slot.kind === 'main' ? (S.scenario === 'gym' ? 120 : 75) : 50,
+      kind: slot.kind, cues: e.cues, pattern: e.p
+    });
+    idx++;
+  }
+
+  /* 有氧课/恢复课收尾：加一个核心或活动度 */
+  if ((type === 'cardio' || type === 'mobility') && exercises.length < 2 && S.scenario !== 'office') {
+    const extra = pickExercise(type === 'cardio' ? ['core'] : ['mobility'], used, lv, null, rnd);
+    if (extra) {
+      exercises.push({ id: extra.id, name: extra.name, type: extra.t ? 'time' : 'reps',
+        sets: 2, reps: extra.t ? undefined : 12, hold: 30, met: extra.met, rest: 40,
+        kind: 'acc', cues: extra.cues, pattern: extra.p });
+    }
+  }
+
+  const sess = {
+    key: dateStr + '|' + type,
+    date: dateStr, type,
+    label: TYPE_LABEL[type] || type,
+    phase: phaseKey,
+    level: lv,
+    exercises
+  };
+  sess.kcal = sessionKcal(sess, null);
+  sess.minutes = Math.round(sum(exercises, exMinutes));
+  return sess;
+}
+
+/* 确定性随机数：同一天 / 同一变体 → 同一套动作（避免每次渲染动作漂移） */
+function hashStr(s){
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function rngFrom(seedStr){
+  let a = hashStr(String(seedStr));
+  return function(){
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* 计算本周课表：把模板分配到可用日期 */
+function buildWeek(weekStart){
+  const goal = S.profile.goal || 'cut';
+  const days = clamp(S.profile.days || 4, 2, 6);
+  const template = weeklyTemplate(goal, days);
+  const avail = (S.profile.daysAvail || []).slice().sort((a, b) => a - b);
+  const ws = parseDate(weekStart);
+  const phaseKey = phaseOf(programWeek()).key;
+  const lv = levelOf().level;
+  const pm = priorityMuscles();
+  const variants = (S.ui && S.ui.variants) || {};
+
+  /* 候选日期：工作日里能练的天，遇到周末空档就顺延 */
+  let slots = avail.slice(0, days);
+  const need = days - slots.length;
+  if (need > 0) {
+    const extra = [2, 4, 6, 0, 1, 3, 5].filter(x => !slots.includes(x));
+    slots = slots.concat(extra.slice(0, need)).sort((a, b) => a - b);
+  }
+  slots = slots.slice(0, Math.max(days, 2));
+  if (slots.length < days) slots = [1, 3, 5, 0, 2, 4].slice(0, days);
+
+  const out = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(ws); d.setDate(ws.getDate() + i);
+    const ds = fmtDate(d);
+    const wd = d.getDay();
+    const si = slots.indexOf(wd);
+    if (si >= 0 && si < template.length) {
+      const type = template[si];
+      const v = variants[ds + '|' + type] || 0;
+      out.push(buildSession(type, ds, {
+        phaseKey, level: lv, priorityMuscles: pm,
+        rnd: rngFrom(ds + '|' + type + '|' + S.scenario + '|' + lv + '|' + phaseKey + '|v' + v)
+      }));
+    } else {
+      out.push({ date: ds, type: 'rest', label: '休息', exercises: [], kcal: 0, minutes: 0 });
+    }
+  }
+  return out;
+}
+
+/* 同一次渲染周期内复用课表，保证“今日训练”和保存时拿到的动作一致 */
+let weekCache = null;
+function sessionWeek(){ const w = buildWeek(currentWeekStart()); weekCache = w; return w; }
+function invalidateWeek(){ weekCache = null; }
+
+
+/* 近 14 天最缺练的肌群，用来说明“为什么今天练这个” */
+function priorityMuscles(){
+  const vol = muscleVolume(14);
+  const groups = ['腿','臀','胸','背','肩','臂','核心','心肺'];
+  const miss = groups.filter(g => (vol[g] || 0) < 6);
+  const map = {};
+  miss.forEach(g => map[g] = true);
+  return { map, missed: miss, vol };
+}
+
+/* ------------------------- 7. 建议引擎 ------------------------- */
+
+function insights(){
+  const out = [];
+  const t = todayStr();
+  const logs = (S.logs || []).filter(l => l.kind === 'session');
+  const last7 = logs.filter(l => { const d = dayDiff(l.date, t); return d >= 0 && d < 7; });
+  const last28 = logs.filter(l => { const d = dayDiff(l.date, t); return d >= 0 && d < 28; });
+  const week = buildWeek(weekStartStr());
+  const planCount = week.filter(x => x.type !== 'rest').length;
+  const p = S.profile;
+
+  /* 1) 起步建议 */
+  if (!logs.length) {
+    out.push({ t:'info', i:'1', h:'先别追求强度',
+      b:'前两周的目标只有两个：动作学会、习惯固定。每次训练大约 ' + (p.time || 45) + ' 分钟，宁可少做一组，也不要把动作做变形。' });
+    out.push({ t:'ok', i:'2', h:'你的起点数据',
+      b:'基础代谢约 ' + bmrOf(p) + ' kcal，估算每日总消耗约 ' + tdeeOf(p) + ' kcal，' + GOALS[p.goal].name + '目标下每天吃 ' + kcalTarget(p, p.goal) + ' kcal、蛋白质约 ' + proteinTarget(p, p.goal) + ' g。' });
+  }
+
+  /* 2) 完成率 */
+  if (planCount > 0 && logs.length) {
+    const rate = last7.length / Math.max(1, planCount) * 100;
+    if (rate >= 85) out.push({ t:'ok', i:'✓', h:'执行度很好',
+      b:'本周完成率约 ' + Math.round(rate) + '%，身体有足够刺激。下阶段会自动加量，记得睡眠和蛋白质跟上。' });
+    else if (rate >= 50) out.push({ t:'info', i:'↗', h:'完成了一半以上',
+      b:'本周完成 ' + last7.length + '/' + planCount + ' 次。如果时间不够，把单次时长降到 25 分钟也比跳过好——先保住频率。' });
+    else out.push({ t:'warn', i:'!', h:'频率偏低',
+      b:'本周只完成 ' + last7.length + '/' + planCount + ' 次。建议先把计划改成每周 2–3 次全身训练，等稳定了再加天数。' });
+  }
+
+  /* 3) 反馈趋势 */
+  const recent = logs.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
+  if (recent.length === 3 && recent.every(x => x.feedback === 'hard')) {
+    out.push({ t:'warn', i:'↓', h:'连续 3 次觉得太吃力',
+      b:'下次把每个动作减一组，并把节奏放慢。如果还是吃力，可能睡眠/饮食不足，先补 1–2 天完全休息。' });
+  }
+  if (recent.length >= 2 && recent.filter(x => x.feedback === 'easy').length >= 2) {
+    out.push({ t:'ok', i:'↑', h:'可以加量了',
+      b:'最近两次都觉得轻松。下次每个动作多做 1–2 次，或把组间休息缩短 15 秒；动作质量优先于数字。' });
+  }
+
+  /* 4) 肌群失衡 */
+  const pm = priorityMuscles();
+  if (last28.length >= 3 && pm.missed.length) {
+    out.push({ t:'info', i:'↔', h:'近期缺少：' + pm.missed.slice(0, 3).join('、'),
+      b:'计划已自动把 ' + pm.missed.slice(0, 2).join('、') + ' 排进下一次训练。长期只练喜欢的部位，容易出现代偿和体态问题。' });
+  }
+
+  /* 5) 热量建议 */
+  const burn7 = sum(last7, l => l.kcal || 0);
+  const target = kcalTarget(p, p.goal);
+  if (p.goal === 'cut') {
+    if (burn7 > 0 && burn7 < target * 0.12 * 7) {
+      out.push({ t:'info', i:'🔥', h:'有氧可以再补一点',
+        b:'本周训练消耗约 ' + fmtNum(burn7) + ' kcal。减脂主要靠饮食缺口，训练负责保肌；可以把每天步数提到 8000 步。' });
+    }
+  }
+  if (p.goal === 'bulk') {
+    out.push({ t:'info', i:'🍚', h:'增肌期别怕吃',
+      b:'目标是每天 ' + target + ' kcal。如果连续两周体重没涨，每次加 100–150 kcal（约一碗米饭），别一次加太多。' });
+  }
+
+  /* 6) 体重趋势 */
+  const mets = (S.metrics || []).filter(m => m.weight).sort((a, b) => a.date.localeCompare(b.date));
+  if (mets.length >= 2) {
+    const a = mets[mets.length - 2], b = mets[mets.length - 1];
+    const diff = round1(b.weight - a.weight);
+    const span = Math.max(1, dayDiff(a.date, b.date));
+    const weekly = round1(diff / span * 7);
+    if (p.goal === 'cut' && weekly > -0.15 && weekly < 0.15) {
+      out.push({ t:'warn', i:'⚖', h:'体重没怎么动',
+        b:'最近一次体重变化 ' + (diff > 0 ? '+' : '') + diff + ' kg。减脂平台期先看腰围和照片，再考虑每天减 100–150 kcal。' });
+    } else if (Math.abs(weekly) > 1) {
+      out.push({ t:'warn', i:'⚖', h:'变化偏快',
+        b:'折合每周 ' + weekly + ' kg，速度偏快。减脂建议每周 0.3–0.7% 体重，太快容易掉肌肉。' });
+    }
+  }
+
+  /* 7) 场景提示 */
+  const sc = S.scenario;
+  if (sc === 'office') out.push({ t:'info', i:'💼', h:'工位场景只做碎片运动',
+    b:'每 45–60 分钟起来 3–5 分钟，比一次练 30 分钟更有效。今天的计划就是给你插在会议之间的。' });
+  if (sc === 'gym') out.push({ t:'info', i:'🏟️', h:'健身房避开排队',
+    b:'人多时先用哑铃/自由重量占住主项，器械最后补。组间休息别滑手机，计时器会帮你控制。' });
+  if (sc === 'outdoor') out.push({ t:'info', i:'🌳', h:'户外注意路面与天气',
+    b:'跑前先快走 3 分钟；水泥地比塑胶跑道冲击大，跑量每周增幅别超过 10%。' });
+  if (sc === 'home') out.push({ t:'info', i:'🏠', h:'自重也能练到力竭',
+    b:'动作太轻松时，用「慢速离心 3 秒 + 底部停顿」增加难度，比加次数更有效。' });
+
+  return out.slice(0, 7);
+}
+
+/* 某日期所在周的周一 */
+function weekStartFor(baseStr){
+  const d = parseDate(baseStr || todayStr()); const wd = d.getDay();
+  const off = wd === 0 ? -6 : 1 - wd;
+  d.setDate(d.getDate() + off);
+  return fmtDate(d);
+}
+function weekStartStr(){ return weekStartFor(todayStr()); }
+/* 计划页当前显示的那一周（支持前后翻周） */
+function currentWeekStart(){
+  const shift = (S.ui && S.ui.weekShift) || 0;
+  return addDays(weekStartStr(), shift * 7);
+}
+
+/* ------------------------- 8. 渲染：通用片段 ------------------------- */
+
+function card(title, sub, body, tools){
+  return '<div class="card">' +
+    '<div class="card-h"><h3>' + esc(title) + '</h3>' +
+    (sub ? '<span class="sub">' + sub + '</span>' : '') +
+    (tools ? '<div class="row" style="margin-left:8px">' + tools + '</div>' : '') +
+    '</div>' + body + '</div>';
+}
+
+function statCard(k, v, unit, d, cls, id){
+  return '<div class="stat ' + (cls || '') + '"' + (id ? ' data-stat="' + id + '"' : '') + '><div class="k">' + k + '</div>' +
+    '<div class="v">' + v + (unit ? '<small>' + unit + '</small>' : '') + '</div>' +
+    (d ? '<div class="d">' + d + '</div>' : '') + '</div>';
+}
+
+function badge(text, cls){ return '<span class="badge ' + (cls || '') + '">' + esc(text) + '</span>'; }
+
+function goalBadge(){ const g = GOALS[S.profile.goal] || GOALS.cut; return badge('目标：' + g.name, S.profile.goal === 'cut' ? 'acc' : S.profile.goal === 'bulk' ? 'orange' : 'blue'); }
+
+function scenarioBadge(){ const sc = currentScenario(); return badge(sc.icon + ' ' + sc.name, 'blue'); }
+
+/* ------------------------- 8.5 插画 ------------------------- */
+
+/* 山野场景：用主题变量上色，浅色/深色都成立 */
+function artScene(){
+  return '<svg class="illus hero-art" viewBox="0 0 160 130" aria-hidden="true">' +
+    '<circle cx="116" cy="30" r="13" fill="var(--sun)" opacity=".85"/>' +
+    '<path d="M0 96 L34 54 L60 84 L78 66 L108 96 Z" fill="var(--hill2)" opacity=".55"/>' +
+    '<path d="M28 130 L74 58 L120 130 Z" fill="var(--hill3)" opacity=".5"/>' +
+    '<path d="M86 130 L124 76 L160 130 Z" fill="var(--hill4)" opacity=".42"/>' +
+    '<path d="M0 108 Q40 96 80 108 T160 106 L160 130 L0 130 Z" fill="var(--hill4)" opacity=".30"/>' +
+    '<g fill="var(--hill4)" opacity=".6">' +
+      '<path d="M46 96 l6 -14 6 14 z"/><rect x="51" y="94" width="2" height="6" rx="1"/>' +
+      '<path d="M64 100 l5 -11 5 11 z"/><rect x="68.2" y="98.5" width="1.8" height="5" rx="1"/>' +
+      '<path d="M118 104 l7 -16 7 16 z"/><rect x="124" y="102" width="2.2" height="7" rx="1"/>' +
+    '</g>' +
+    '<path d="M96 130 q10 -14 22 -18" stroke="var(--hill4)" stroke-width="2" fill="none" opacity=".45" stroke-linecap="round"/>' +
+  '</svg>';
+}
+
+/* 小号叶片装饰，用于卡片角落 */
+function artLeaf(){
+  return '<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" style="opacity:.5">' +
+    '<path d="M40 8C24 8 10 18 10 34c0 3 1 5 2 6C20 26 30 18 40 14" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round"/>' +
+    '<path d="M12 38c8-4 18-12 24-22" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round"/>' +
+  '</svg>';
+}
+
+/* 空状态插画 */
+function artEmpty(){
+  return '<svg viewBox="0 0 120 90" width="112" height="84" aria-hidden="true" style="opacity:.75">' +
+    '<ellipse cx="60" cy="78" rx="38" ry="6" fill="var(--line2)"/>' +
+    '<rect x="30" y="26" width="60" height="44" rx="8" fill="var(--panel2)" stroke="var(--line2)" stroke-width="2"/>' +
+    '<path d="M30 38h60" stroke="var(--line2)" stroke-width="2"/>' +
+    '<circle cx="40" cy="32" r="2.4" fill="var(--acc)"/><circle cx="48" cy="32" r="2.4" fill="var(--warn)"/><circle cx="56" cy="32" r="2.4" fill="var(--bad)"/>' +
+    '<path d="M42 52h24M42 60h16" stroke="var(--line2)" stroke-width="3" stroke-linecap="round"/>' +
+    '<circle cx="86" cy="22" r="9" fill="var(--acc-soft)"/>' +
+    '<path d="M82 22.5l2.6 2.6 5-5.5" stroke="var(--acc)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+  '</svg>';
+}
+
+/* ------------------------- 9. 渲染：今日 ------------------------- */
+
+let sessionDraft = {};      // { exId: { done, reps, minutes, hold } }
+let draftKey = '';
+
+function showDate(){
+  const t = todayStr();
+  const pd = S.ui && S.ui.pickDate;
+  if (pd && pd >= currentWeekStart() && pd < addDays(currentWeekStart(), 7)) return pd;
+  return t;
+}
+
+function todaySession(){
+  const t = todayStr();
+  const week = weekCache || sessionWeek();
+  const d = showDate();
+  let s = week.find(x => x.date === d && x.type !== 'rest');
+  if (!s) {
+    if (d !== t) return { session: { key: 'rest|' + d, date: d, type: 'rest', label: '休息', exercises: [], kcal: 0, minutes: 0 }, future: false, rest: true };
+    const upcoming = week.filter(x => x.date > t && x.type !== 'rest');
+    if (upcoming.length) return { session: upcoming[0], future: true };
+    return { session: buildSession('fullA', t, { rnd: rngFrom(t + '|fullA|' + S.scenario) }), future: false };
+  }
+  return { session: s, future: d > t, picked: d !== t };
+}
+
+/* 草稿：勾选 / 次数 / 时长会在本地暂存，关掉网页再打开也不会丢 */
+function ensureDraft(session){
+  const key = session.key + '|' + session.exercises.map(e => e.id).join(',');
+  if (session.type === 'rest') { draftKey = key; sessionDraft = {}; return; }
+  const saved = S.ui && S.ui.draft;
+  const fresh = saved && saved.key === key && saved.at && (Date.now() - saved.at) < 24 * 3600 * 1000;
+  if (draftKey === key && session.exercises.every(e => sessionDraft[e.id])) return;
+  draftKey = key;
+  sessionDraft = {};
+  session.exercises.forEach(e => {
+    const s = fresh && saved.items && saved.items[e.id];
+    sessionDraft[e.id] = s
+      ? { done: !!s.done, reps: s.reps != null ? s.reps : (e.type === 'reps' ? e.reps : 0),
+          hold: s.hold != null ? s.hold : (e.hold || 0), minutes: s.minutes != null ? s.minutes : (e.minutes || 0) }
+      : { done: false, reps: e.type === 'reps' ? e.reps : 0, hold: e.hold || 0, minutes: e.minutes || 0 };
+  });
+  if (fresh && session.exercises.some(e => (sessionDraft[e.id] || {}).done)) {
+    setTimeout(() => toast('已恢复上次未保存的进度'), 400);
+  }
+}
+
+function saveDraft(){
+  if (!S.ui) S.ui = {};
+  S.ui.draft = { key: draftKey, at: Date.now(), items: sessionDraft };
+  debouncedSave();
+}
+
+function renderHome(){
+  const p = S.profile;
+  const week = buildWeek(currentWeekStart());
+  const t = todayStr();
+  const { session, future } = todaySession();
+  ensureDraft(session);
+
+  const doneWeek = countDoneWeek(week);
+  const planWeek = week.filter(x => x.type !== 'rest').length;
+  const weekKcal = sum((S.logs || []).filter(l => l.kind === 'session' && l.date >= weekStartFor(t) && l.date <= t), l => l.kcal || 0);
+  const intakeToday = intakeOf(t);
+
+  /* ---- Hero ---- */
+  const lv = levelOf();
+  const ph = phaseOf(programWeek());
+  const phm = phaseMeta(ph.key);
+  const circ = 2 * Math.PI * 34;
+  const frac = clamp(doneWeek / Math.max(1, planWeek), 0, 1);
+  const ring = '<svg class="ring" width="84" height="84" viewBox="0 0 84 84">' +
+    '<circle class="bg" cx="42" cy="42" r="34"/>' +
+    '<circle class="fg" cx="42" cy="42" r="34" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + (circ * (1 - frac)).toFixed(1) + '"/>' +
+    '</svg>';
+
+  const hero = '<div class="card hero-card">' +
+    artScene() +
+    '<div class="hero-in">' +
+    '<div class="row hero-top" style="gap:16px;flex-wrap:nowrap;align-items:center">' +
+      '<div class="hero-ring" style="position:relative;flex:none;width:84px;height:84px">' + ring +
+        '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">' +
+          '<b class="mono" style="font-size:19px">' + doneWeek + '/' + planWeek + '</b>' +
+          '<span style="font-size:10px;color:var(--fg3)">本周</span>' +
+        '</div>' +
+      '</div>' +
+      '<div style="flex:1;min-width:0">' +
+        '<div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap">' + scenarioBadge() + goalBadge() + '</div>' +
+        '<div style="font-size:17px;font-weight:800">' + phm.name + ' · 第 ' + programWeek() + ' 周</div>' +
+        '<div class="small muted" style="margin-top:3px">' + phm.focus + '</div>' +
+        '<div class="small" style="margin-top:6px;color:var(--fg2)">等级 ' + lv.level + ' · 再 ' + lv.toNext + ' 次「适中」升级</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="hr" style="margin:12px 0"></div>' +
+    '<div class="grid hero-stats" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">' +
+      '<div><div class="small muted">今日摄入 <button class="btn sm ghost" data-action="intake" style="padding:0 6px;font-size:11px;color:var(--acc)">＋记录</button></div>' +
+        '<div class="mono" style="font-size:17px;font-weight:800">' + fmtNum(intakeToday) + ' <small style="color:var(--fg3);font-weight:600;font-size:11px">kcal</small></div></div>' +
+      '<div><div class="small muted">目标</div><div class="mono" data-goal-kcal style="font-size:17px;font-weight:800">' + kcalTarget(p, p.goal) + ' <small style="color:var(--fg3);font-weight:600;font-size:11px">kcal</small></div></div>' +
+      '<div><div class="small muted">本周消耗</div><div class="mono" style="font-size:17px;font-weight:800;color:var(--orange)">' + fmtNum(weekKcal) + ' <small style="color:var(--fg3);font-weight:600;font-size:11px">kcal</small></div></div>' +
+    '</div>' +
+    '</div>' +
+  '</div>';
+
+  /* ---- 统计 ---- */
+  const b = bmiOf(p); const bl = bmiLabel(b);
+  const stats = [
+    statCard('基础代谢 BMR', fmtNum(bmrOf(p)), 'kcal', 'Mifflin-St Jeor', '', 'bmr'),
+    statCard('每日总消耗 TDEE', fmtNum(tdeeOf(p)), 'kcal', '含近 14 天训练均值', 'blue', 'tdee'),
+    statCard('BMI', round1(b), '', bl.t, bl.c === 'acc' ? 'acc' : bl.c === 'warn' ? 'warn' : '', 'bmi'),
+    statCard('体脂 / 瘦体重', (p.bodyfat || 0) + '%', '', '瘦体重约 ' + round1(leanMass(p)) + ' kg', 'orange', 'fat')
+  ].join('');
+
+  /* ---- 今日训练 ---- */
+  let sessHtml = '';
+  if (session.type === 'rest') {
+    sessHtml = card('今天休息', dstr(t), '<div class="empty">' + artEmpty() + '<div style="margin-top:8px">' +
+      '休息也是训练的一部分。<br>可以散步 20 分钟或做 5 分钟活动度，别做力竭训练。</div></div>');
+  } else {
+    const st = sessionState(session);
+    const kcal = sessionKcal(session, p.weight);
+    const minutes = Math.round(sum(session.exercises, exMinutes));
+    const head = '<div class="row" style="gap:8px;margin-bottom:4px;flex-wrap:wrap">' +
+        badge(session.label, 'purple') + badge(session.type === 'cardio' ? '有氧' : session.type === 'mobility' ? '恢复' : '力量', 'blue') +
+        (future ? badge('明天 · 可以先看', 'warn') : '') +
+        (st.done ? badge('已完成', 'acc') : '') +
+      '</div>' +
+      '<div class="small muted" style="margin-bottom:12px">预计 ' + minutes + ' 分钟 · 约 <b class="mono" data-act-kcal style="color:var(--orange)">~' + kcal + '</b> kcal · ' + session.exercises.length + ' 个动作 · ' +
+      (phm.rpe || '') + '</div>';
+
+    let list = '';
+    session.exercises.forEach((e, i) => {
+      const d = sessionDraft[e.id] || {};
+      const exKcal = Math.round(kcalMET(e.met, p.weight, exMinutes(e)) * (e.type === 'cardio' ? 0.95 : 0.78));
+      const meta = e.type === 'cardio' ? (d.minutes || 20) + ' 分钟连续'
+        : e.type === 'time' ? d.hold + ' 秒 × ' + e.sets + ' 组'
+        : d.reps + ' 次 × ' + e.sets + ' 组';
+      list += '<div class="ex ' + (d.done ? 'done' : '') + '" data-ex="' + e.id + '">' +
+        '<div class="ex-h">' +
+          '<div class="chk ' + (d.done ? 'on' : '') + '" data-action="toggleEx" data-ex="' + e.id + '">' +
+            '<svg viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5"/></svg></div>' +
+          '<div class="ex-t">' +
+            '<div class="nm">' + esc(e.name) + ' <span class="small muted" style="font-weight:500">' + (i === 0 ? '主项' : '') + '</span></div>' +
+            '<div class="meta mono">' + meta + ' · 休息 ' + (e.rest || 0) + ' 秒 · ~' + exKcal + ' kcal</div>' +
+            '<div class="cue">' + esc((e.cues || [])[0] || '') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="setrow">' +
+          (e.type === 'reps'
+            ? '<span>重量/次数</span><div class="stepper"><button data-action="dec" data-ex="' + e.id + '">−</button><span class="val mono" data-val="' + e.id + '">' + d.reps + '</span><button data-action="inc" data-ex="' + e.id + '">+</button></div><span class="muted">× ' + e.sets + ' 组</span>'
+            : e.type === 'cardio'
+            ? '<span>时长</span><div class="stepper"><button data-action="decMin" data-ex="' + e.id + '">−</button><span class="val mono" data-val="' + e.id + '">' + d.minutes + '′</span><button data-action="incMin" data-ex="' + e.id + '">+</button></div>'
+            : '<span>保持</span><div class="stepper"><button data-action="decHold" data-ex="' + e.id + '">−</button><span class="val mono" data-val="' + e.id + '">' + d.hold + '″</span><button data-action="incHold" data-ex="' + e.id + '">+</button></div><span class="muted">× ' + e.sets + ' 组</span>') +
+        '</div>' +
+      '</div>';
+    });
+
+    const allDone = session.exercises.length > 0 && session.exercises.every(e => (sessionDraft[e.id] || {}).done);
+    const foot = '<div class="hr" style="margin:14px 0"></div>' +
+      '<div class="row" style="justify-content:space-between">' +
+        '<div class="small muted" style="flex:1;min-width:140px">勾选完成的动作，会自动计算实际消耗</div>' +
+        (session.picked ? '<button class="btn sm ghost" data-action="goToday">回到今天</button>' : '') +
+        '<button class="btn sm ghost" data-action="regen">换一组</button>' +
+        '<button class="btn primary" data-action="saveSession" ' + (allDone ? '' : 'disabled') + '>' +
+          (st.done ? '更新记录' : '完成并记录') + '</button>' +
+      '</div>' +
+      (st.done ? '<div class="small" style="color:var(--acc);margin-top:8px">✓ 已记录，' + fmtNum(st.log.kcal) + ' kcal' + (st.log.feedback ? ' · ' + fbLabel(st.log.feedback) : '') + '</div>' : '');
+
+    sessHtml = card(future && !session.picked ? '下次训练' : (session.picked ? '回看 · ' + weekdayCN(parseDate(session.date).getDay()) : '今日训练'),
+      dstr(session.date) + (session.picked ? '（非今天，勾选后可补记）' : ''), head + list + foot);
+  }
+
+  $('#homeHero').innerHTML = hero;
+  $('#homeStats').innerHTML = stats;
+  $('#homeToday').innerHTML = sessHtml;
+  $('#homeTips').innerHTML = card('给你的建议', '基于你的记录实时生成',
+    '<div class="tips">' + insights().map(x =>
+      '<div class="tip ' + x.t + '"><div class="i">' + esc(x.i) + '</div><div><b>' + esc(x.h) + '</b><br>' + x.b + '</div></div>'
+    ).join('') + '</div>');
+}
+
+function fbLabel(f){ return f === 'easy' ? '偏轻松' : f === 'hard' ? '偏吃力' : '强度合适'; }
+
+function sessionState(session){
+  const log = (S.logs || []).find(l => l.kind === 'session' && l.key === session.key);
+  return { done: !!log, log };
+}
+function sessionDone(session){ return !!sessionState(session).log; }
+function countDoneWeek(week){
+  return week.filter(x => x.type !== 'rest' && sessionDone(x)).length;
+}
+
+function intakeOf(date){
+  const l = (S.logs || []).find(x => x.kind === 'intake' && x.date === date);
+  return l ? l.kcal : 0;
+}
+
+/* 改身体数据时：就地更新首屏数字，不重绘页面（避免输入框失焦） */
+function refreshLiveStats(){
+  const p = S.profile;
+  const set = (id, html) => { const el = document.querySelector('[data-stat="' + id + '"] .v'); if (el) el.innerHTML = html; };
+  set('bmr', fmtNum(bmrOf(p)) + '<small>kcal</small>');
+  set('tdee', fmtNum(tdeeOf(p)) + '<small>kcal</small>');
+  const b = bmiOf(p);
+  set('bmi', round1(b) + '');
+  set('fat', (p.bodyfat || 0) + '%');
+  const gk = document.querySelector('[data-goal-kcal]');
+  if (gk) gk.innerHTML = fmtNum(p.autoKcal ? kcalTarget(p, p.goal) : p.kcalManual) + ' <small style="color:var(--fg3);font-weight:600;font-size:11px">kcal</small>';
+  const bd = document.querySelector('[data-stat="bmi"] .d');
+  if (bd) bd.textContent = bmiLabel(b).t;
+}
+
+/* 坐标轴刻度：落在整齐的数字上 */
+/* 让坐标轴刻度落在整齐的数字上 */
+function niceScale(min, max, wantTicks){
+  const ticks = wantTicks || 3;
+  const span = (max - min) || 1;
+  const rawStep = span / ticks;
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const norm = rawStep / mag;
+  let step = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+  step *= mag;
+  let lo = Math.floor(min / step) * step;
+  let hi = Math.ceil(max / step) * step;
+  if (hi === lo) hi = lo + step;
+  return { min: lo, max: hi, step };
+}
+
+
+/* ------------------------- 10. 渲染：图表 ------------------------- */
+
+
+
+function lineChart(data, opts){
+  const o = Object.assign({ w: 560, h: 170, color: 'var(--acc)', zero: false }, opts || {});
+  const n = data.length;
+  if (!n) return '<div class="empty">还没有数据</div>';
+  const vals = data.map(d => d.v);
+  const sc = niceScale(Math.min.apply(null, vals), Math.max.apply(null, vals), 3);
+  let max = sc.max, min = sc.min;
+  const padL = 34, padR = 8, padT = 12, padB = 22;
+  const W = o.w, H = o.h, iw = W - padL - padR, ih = H - padT - padB;
+  const x = i => padL + (n === 1 ? iw / 2 : iw * i / (n - 1));
+  const y = v => padT + ih - (v - min) / (max - min) * ih;
+  let g = '';
+  for (let k = 0; k <= 3; k++) {
+    const v = min + (max - min) * k / 3, yy = y(v);
+    g += '<line class="gl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '"/>' +
+         '<text x="' + (padL - 6) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end">' + fmtNum(v) + '</text>';
+  }
+  const pts = data.map((d, i) => x(i).toFixed(1) + ',' + y(d.v).toFixed(1));
+  const line = 'M' + pts.join(' L');
+  const area = line + ' L' + x(n - 1).toFixed(1) + ',' + (padT + ih) + ' L' + x(0).toFixed(1) + ',' + (padT + ih) + ' Z';
+  let xl = '';
+  const step = Math.max(1, Math.ceil(n / 6));
+  data.forEach((d, i) => {
+    if (i % step === 0 || i === n - 1) xl += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(d.l) + '</text>';
+  });
+  let dots = '';
+  data.forEach((d, i) => { if (d.hi) dots += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(d.v).toFixed(1) + '" r="3.2" fill="' + o.color + '"/>'; });
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">' +
+    '<defs><linearGradient id="gacc" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="' + o.color + '" stop-opacity=".26"/><stop offset="100%" stop-color="' + o.color + '" stop-opacity="0"/>' +
+    '</linearGradient></defs>' + g +
+    '<path class="ar" d="' + area + '"/>' +
+    '<path class="ln" d="' + line + '" style="stroke:' + o.color + '"/>' + dots + xl + '</svg>';
+}
+
+/* 体重（实线）+ 每日摄入目标（虚线参考） */
+function lineChart2(data, series, opts){
+  const o = Object.assign({ w: 560, h: 180 }, opts || {});
+  const n = data.length;
+  if (!n) return '<div class="empty">还没有数据</div>';
+  const padL = 34, padR = 10, padT = 14, padB = 22;
+  const W = o.w, H = o.h, iw = W - padL - padR, ih = H - padT - padB;
+  const x = i => padL + (n === 1 ? iw / 2 : iw * i / (n - 1));
+  const counts = data.map(d => d.v1);
+  const sc = niceScale(Math.min.apply(null, counts), Math.max.apply(null, counts), 3);
+  let max = sc.max, min = sc.min;
+  const y = v => padT + ih - (v - min) / (max - min) * ih;
+  let svg = '';
+  for (let k = 0; k <= 3; k++) {
+    const v = min + (max - min) * k / 3, yy = y(v);
+    svg += '<line class="gl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '"/>' +
+         '<text x="' + (padL - 6) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end">' + fmtNum(v) + '</text>';
+  }
+  const mk = (get, color, dash, area) => {
+    const pts = data.map((d, i) => x(i).toFixed(1) + ',' + y(get(d)).toFixed(1));
+    const line = 'M' + pts.join(' L');
+    let s = '';
+    if (area) {
+      const ar = line + ' L' + x(n - 1).toFixed(1) + ',' + (padT + ih) + ' L' + x(0).toFixed(1) + ',' + (padT + ih) + ' Z';
+      s += '<path d="' + ar + '" fill="' + color + '" opacity=".10"/>';
+    }
+    s += '<path d="' + line + '" fill="none" stroke="' + color + '" stroke-width="' + (dash ? 1.6 : 2.3) + '"' +
+         (dash ? ' stroke-dasharray="5 4"' : ' stroke-linejoin="round" stroke-linecap="round"') + '/>';
+    if (!dash) data.forEach((d, i) => { s += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(get(d)).toFixed(1) + '" r="2.8" fill="' + color + '"/>'; });
+    return s;
+  };
+  svg += mk(d => d.v2, 'var(--fg3)', true, false);
+  svg += mk(d => d.v1, 'var(--blue)', false, true);
+  let xl = '';
+  const step = Math.max(1, Math.ceil(n / 6));
+  data.forEach((d, i) => { if (i % step === 0 || i === n - 1) xl += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(d.l) + '</text>'; });
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">' + svg + xl + '</svg>' +
+    '<div class="legend">' +
+      '<span><i style="background:var(--blue)"></i>' + esc(series[0]) + '</span>' +
+      '<span><i style="background:var(--fg3)"></i>' + esc(series[1]) + '</span>' +
+    '</div>';
+}
+
+/* ------------------------- 10.5 图表：柱状图 ------------------------- */
+
+function barChart(data, opts){
+  const o = Object.assign({ w: 560, h: 150, color: 'var(--blue)' }, opts || {});
+  const n = data.length;
+  if (!n) return '<div class="empty">还没有数据</div>';
+  const rawMax = Math.max.apply(null, data.map(d => d.v).concat([1]));
+  const sc = niceScale(0, rawMax, 2);
+  const max = sc.max;
+  const padL = 28, padR = 8, padT = 12, padB = 22;
+  const W = o.w, H = o.h, iw = W - padL - padR, ih = H - padT - padB;
+  const bw = Math.min(30, iw / n * 0.62);
+  let g = '';
+  for (let v = 0; v <= max + 0.001; v += sc.step) {
+    const yy = padT + ih - ih * v / max;
+    g += '<line class="gl" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '"/>' +
+         '<text x="' + (padL - 5) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end">' + fmtNum(v) + '</text>';
+  }
+  let bars = '', labels = '';
+  data.forEach((d, i) => {
+    const cx = padL + iw * (i + 0.5) / n;
+    const bh = Math.max(d.v > 0 ? 3 : 0, ih * d.v / max);
+    bars += '<rect class="bar2 ' + (d.hi ? 'hi' : '') + '" x="' + (cx - bw / 2).toFixed(1) + '" y="' + (padT + ih - bh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '"/>';
+    labels += '<text x="' + cx.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(d.l) + '</text>';
+  });
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">' + g + bars + labels + '</svg>';
+}
+
+function hbars(items){
+  if (!items.length) return '<div class="empty">还没有力量训练记录</div>';
+  const max = Math.max.apply(null, items.map(x => x.v).concat([1]));
+  return '<div style="display:flex;flex-direction:column;gap:9px">' + items.map(it =>
+    '<div style="display:flex;align-items:center;gap:10px">' +
+      '<span style="width:44px;font-size:12.5px;color:var(--fg2)">' + esc(it.k) + '</span>' +
+      '<div class="bar" style="flex:1"><i style="width:' + (it.v / max * 100).toFixed(1) + '%"></i></div>' +
+      '<span class="mono small" style="width:42px;text-align:right;color:var(--fg2)">' + round1(it.v) + '</span>' +
+    '</div>').join('') + '</div>';
+}
+
+/* ------------------------- 11. 渲染：计划 ------------------------- */
+
+let libFilter = { p: '', d: 0 };
+let libShowAll = false;
+
+function renderPlan(){
+  const week = buildWeek(currentWeekStart());
+  const ph = phaseOf(programWeek());
+  const phm = phaseMeta(ph.key);
+  const lv = levelOf();
+  const p = S.profile;
+  const shift = (S.ui && S.ui.weekShift) || 0;
+  const isThisWeek = shift === 0;
+
+  /* 阶段时间线 */
+  let tl = '';
+  for (let i = 0; i < 4; i++) {
+    const k = PHASE_ORDER[i];
+    const m = PHASES[k];
+    const on = k === ph.key;
+    const cur = Math.floor((programWeek() - 1) % 4) === i;
+    tl += '<div class="day ' + (on ? 'today' : '') + '" style="cursor:default">' +
+      '<div class="dw">' + m.weeks + '</div>' +
+      '<div class="dn">' + m.name + '</div>' +
+      '<div class="dt">' + (cur ? '← 现在' : '') + '</div></div>';
+  }
+
+  const head = card('当前周期', '第 ' + programWeek() + ' 周 · 第 ' + ph.block + ' 轮',
+    '<div class="grid tl-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px">' + tl + '</div>' +
+    '<div class="grid g2">' +
+      '<div><div class="small muted">本阶段目标</div><div style="font-weight:600;margin-top:2px">' + phm.focus + '</div></div>' +
+      '<div><div class="small muted">强度建议</div><div style="font-weight:600;margin-top:2px">' + phm.rpe + '</div></div>' +
+      '<div><div class="small muted">每动作组数</div><div style="font-weight:600;margin-top:2px">' + phm.sets + ' 组（等级 ' + lv.level + '）</div></div>' +
+      '<div><div class="small muted">有氧时长</div><div style="font-weight:600;margin-top:2px">' + phm.cardioMin + '–' + (phm.cardioMin + 10) + ' 分钟</div></div>' +
+    '</div>' +
+    '<div class="hr"></div>' +
+    '<div class="small muted">为什么这样排：目标是「' + GOALS[p.goal].name + '」，场景是「' + currentScenario().name +
+    '」，每周可练 ' + p.days + ' 次、每次约 ' + p.time + ' 分钟。换场景或改目标，下面整张表会自动重排。</div>');
+
+  /* 课表 */
+  let rows = '';
+  week.forEach(s => {
+    const done = s.type !== 'rest' && sessionDone(s);
+    const isToday = s.date === todayStr();
+    const kcal = s.type !== 'rest' ? sessionKcal(s, p.weight) : 0;
+    rows += '<div class="day plan-row ' + (isToday ? 'today' : '') + ' ' + (done ? 'done' : '') + ' ' + (s.type === 'rest' ? 'rest' : '') + '" ' +
+      (s.type !== 'rest' && isThisWeek ? 'data-action="pickDay" data-date="' + s.date + '"' : '') + ' style="' +
+      (s.type !== 'rest' && isThisWeek ? 'cursor:pointer;' : '') + '">' +
+      '<div class="row" style="justify-content:space-between">' +
+        '<div><span class="dw">' + weekdayCN(parseDate(s.date).getDay()) + ' ' + s.date.slice(5) + '</span> ' +
+        (isToday ? badge('今天', 'acc') : '') + (done ? badge('✓ 完成', 'blue') : '') + '</div>' +
+        (s.type !== 'rest' ? '<span class="small muted mono">' + kcal + ' kcal</span>' : '') +
+      '</div>' +
+      '<div style="font-weight:700;margin-top:4px">' + (s.type === 'rest' ? '休息 / 散步' : s.label) + '</div>' +
+      (s.type !== 'rest' ? '<div class="small muted" style="margin-top:2px">' + s.exercises.map(e => e.name).join(' · ') + '</div>' : '') +
+    '</div>';
+  });
+
+  const ws = currentWeekStart();
+  const we = addDays(ws, 6);
+  const rangeTxt = ws.slice(5).replace('-', '/') + ' – ' + we.slice(5).replace('-', '/');
+  const weekCard = card(isThisWeek ? '本周课表' : '课表（' + rangeTxt + '）',
+    isThisWeek ? '点任意一天可查看 / 记录' : '历史 / 未来周 · 仅供查看',
+    rows + '<div class="hr"></div><div class="row">' +
+    '<button class="btn sm" data-action="shiftWeek" data-dir="-1">← 上一周</button>' +
+    (isThisWeek ? '' : '<button class="btn sm" data-action="goThisWeek">回到本周</button>') +
+    '<button class="btn sm" data-action="shiftWeek" data-dir="1">下一周 →</button>' +
+    '<span class="small muted" style="margin-left:auto">共 ' + week.filter(x => x.type !== 'rest').length + ' 次训练</span></div>');
+
+  /* 动作库 */
+  const pats = Array.from(new Set(EX.map(e => e.p)));
+  const availEx = EX.filter(e => exAvailable(e));
+  const shown = availEx.filter(e => (!libFilter.p || e.p === libFilter.p) && (!libFilter.d || e.d <= libFilter.d));
+  const libBody =
+    '<div class="row" style="margin-bottom:10px">' +
+      '<select class="inp" style="width:auto;min-width:120px" data-action="libP"><option value="">全部模式</option>' +
+      pats.map(x => '<option value="' + x + '" ' + (libFilter.p === x ? 'selected' : '') + '>' + PATTERN_NAMES[x] + '</option>').join('') +
+      '</select>' +
+      '<select class="inp" style="width:auto;min-width:110px" data-action="libD"><option value="0">全部难度</option>' +
+      [1,2,3,4,5].map(d => '<option value="' + d + '" ' + (libFilter.d === d ? 'selected' : '') + '>难度 ≤ ' + d + '</option>').join('') +
+      '</select>' +
+      '<span class="small muted" style="margin-left:auto">' + shown.length + ' / ' + availEx.length + ' 个可用动作</span>' +
+    '</div>' +
+    (shown.length ? '<div class="lib-list' + (libShowAll ? ' open' : '') + '">' + shown.map(e =>
+      '<div class="log-item">' +
+        '<div class="log-ic">' + (e.cardio ? '🏃' : e.t ? '⏱' : '💪') + '</div>' +
+        '<div class="log-b"><div class="t">' + esc(e.name) + ' ' + badge(PATTERN_NAMES[e.p], 'blue') + '</div>' +
+        '<div class="s">' + esc((e.cues || [])[0] || '') + '</div></div>' +
+        '<div class="log-r"><div class="n">' + e.d + '</div><div class="u">难度</div></div>' +
+      '</div>').join('') + '</div>' +
+      (shown.length > 12 ? '<button class="btn sm ghost block" data-action="libMore" style="margin-top:10px">' + (libShowAll ? '收起' : '展开全部 ' + shown.length + ' 个动作') + '</button>' : '')
+    : '<div class="empty">这个场景下没有匹配的动作，换个筛选条件。</div>');
+
+  $('#planHead').innerHTML = head;
+  $('#planWeek').innerHTML = weekCard;
+  $('#planLibrary').innerHTML = card('当前可用动作库', currentScenario().icon + ' ' + currentScenario().name,
+    libBody + '<div class="hr"></div><div class="small muted">难度 1 = 零基础可做，5 = 需要较好基础。计划会自动挑选贴近你等级的动作。</div>');
+}
+
+/* ------------------------- 12. 渲染：进度 ------------------------- */
+
+function renderProgress(){
+  const p = S.profile;
+  const t = todayStr();
+  const sessions = (S.logs || []).filter(l => l.kind === 'session');
+  const totalKcal = sum(S.logs || [], l => l.kcal || 0);
+  const totalMin = sum(sessions, l => l.minutes || 0);
+  const avgMin = sessions.length ? Math.round(totalMin / sessions.length) : 0;
+  const streak = streakDays();
+
+  const stats = [
+    statCard('累计训练', sessions.length, '次', '从 ' + S.programStart + ' 开始', 'acc'),
+    statCard('累计消耗', fmtNum(totalKcal), 'kcal', sessions.length + ' 次训练 + ' + (S.logs || []).filter(l => l.kind === 'manual').length + ' 条手动', 'orange'),
+    statCard('平均时长', avgMin, '分钟', '每次训练', 'blue'),
+    statCard('连续训练', streak, '天', streak >= 3 ? '保持住' : '今天可以动一动', streak >= 3 ? 'acc' : '')
+  ].join('');
+
+  /* 近 14 天消耗 */
+  const d14 = [];
+  for (let i = 13; i >= 0; i--) {
+    const ds = addDays(t, -i);
+    const v = sum((S.logs || []).filter(l => l.date === ds), l => l.kcal || 0);
+    d14.push({ l: ds.slice(5).replace('-', '/'), v, hi: i === 0 });
+  }
+  const chartCal = barChart(d14, { color: 'var(--orange)' });
+
+  /* 近 8 周频率 */
+  const freq = [];
+  for (let i = 7; i >= 0; i--) {
+    const ws = addDays(weekStartFor(t), -7 * i);
+    const we = addDays(ws, 6);
+    const v = sessions.filter(l => l.date >= ws && l.date <= we).length;
+    freq.push({ l: ws.slice(5).replace('-', '/'), v, hi: i === 0 });
+  }
+  const chartFreq = barChart(freq, { color: 'var(--acc)' });
+
+  /* 部位平衡 */
+  const vol = muscleVolume(28);
+  const items = Object.keys(vol).map(k => ({ k, v: vol[k] })).sort((a, b) => b.v - a.v).slice(0, 8);
+  const chartMuscle = hbars(items);
+
+  /* 体重 + 目标热量 */
+  const mets = (S.metrics || []).filter(m => m.weight).sort((a, b) => a.date.localeCompare(b.date)).slice(-14);
+  const target = kcalTarget(p, p.goal);
+  const wData = mets.length
+    ? mets.map(m => ({ l: m.date.slice(5).replace('-', '/'), v1: m.weight, v2: target }))
+    : [];
+  const showTarget = !(S.ui && S.ui.hideTarget);
+  const series2 = showTarget ? ['体重 kg（左轴）', '每日摄入目标 ' + fmtNum(target) + ' kcal（虚线，示意）'] : ['体重 kg（左轴）', '目标线已隐藏'];
+  const chartWeight = (wData.length === 0
+      ? '<div class="empty">' + artEmpty() + '<div style="margin-top:8px">记录第一次体重，就能看到趋势线。</div></div>'
+      : (showTarget ? lineChart2(wData, series2) : lineChart2(wData.map(d => ({ l: d.l, v1: d.v1, v2: d.v1 })), series2))) +
+    (wData.length ? '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-action="toggleTarget">' + (showTarget ? '隐藏目标线' : '显示目标线') + '</button></div>' : '') +
+    '<div class="row" style="margin-top:10px;align-items:flex-end">' +
+      '<div class="field" style="width:130px"><label>记录今天体重（kg）</label>' +
+      '<input class="inp" type="number" step="0.1" id="mtWeight" value="' + p.weight + '"></div>' +
+      '<button class="btn" data-action="saveWeight">保存</button>' +
+      '<span class="small muted" style="margin-left:auto">' + (mets.length ? '共 ' + mets.length + ' 条记录' : '第一条记录还没建') + '</span>' +
+    '</div>';
+
+  $('#progStats').innerHTML = stats;
+  $('#chartCal').innerHTML = chartCal;
+  $('#chartFreq').innerHTML = chartFreq;
+  $('#chartMuscle').innerHTML = chartMuscle;
+  $('#chartWeight').innerHTML = chartWeight;
+  $('#progTips').innerHTML = card('训练建议', '滚动更新', '<div class="tips">' + insights().map(x =>
+    '<div class="tip ' + x.t + '"><div class="i">' + esc(x.i) + '</div><div><b>' + esc(x.h) + '</b><br>' + x.b + '</div></div>').join('') + '</div>');
+}
+
+function streakDays(){
+  const dates = new Set((S.logs || []).filter(l => l.kind === 'session').map(l => l.date));
+  let n = 0, d = todayStr();
+  if (!dates.has(d)) d = addDays(d, -1);
+  while (dates.has(d)) { n++; d = addDays(d, -1); }
+  return n;
+}
+
+/* ------------------------- 13. 渲染：我的 ------------------------- */
+
+function renderMe(){
+  const p = S.profile;
+  const g = GOALS[p.goal] || GOALS.cut;
+  const b = bmiOf(p), bl = bmiLabel(b);
+  const kat = bmrKatch(p);
+  const eqOpts = [['dumbbell','哑铃'],['band','弹力带 / 阻力带'],['pullbar','单杠 / 引体架'],['bench','长凳 / 可调椅'],['gym','健身房器械']];
+
+  const bodyCard = card('身体数据', '改了立刻影响所有计算',
+    '<div class="grid g3">' +
+      '<div class="field"><label>性别</label><select class="inp" data-p="sex">' +
+        '<option value="m" ' + (p.sex === 'm' ? 'selected' : '') + '>男</option>' +
+        '<option value="f" ' + (p.sex === 'f' ? 'selected' : '') + '>女</option></select></div>' +
+      '<div class="field"><label>年龄</label><input class="inp" type="number" data-p="age" value="' + p.age + '" min="14" max="90"></div>' +
+      '<div class="field"><label>身高（cm）</label><input class="inp" type="number" data-p="height" value="' + p.height + '" min="120" max="230"></div>' +
+      '<div class="field"><label>体重（kg）</label><input class="inp" type="number" step="0.1" data-p="weight" value="' + p.weight + '" min="30" max="250"></div>' +
+      '<div class="field"><label>体脂率（%）</label><input class="inp" type="number" step="0.1" data-p="bodyfat" value="' + (p.bodyfat || '') + '" min="3" max="60"></div>' +
+      '<div class="field"><label>非运动活动量（不含训练）</label><select class="inp" data-p="activity">' +
+        [['1.2','久坐（办公室、几乎不走路）'],['1.3','轻度（每天走几千步）'],['1.4','中度（经常走动/站立）'],['1.5','高强度（体力工作/每天上万步）']]
+          .map(o => '<option value="' + o[0] + '" ' + (String(p.activity) === o[0] ? 'selected' : '') + '>' + o[1] + '</option>').join('') +
+      '</select></div>' +
+    '</div>' +
+    '<div class="hr"></div>' +
+    '<div class="grid g3">' +
+      statCard('BMI', round1(b), '', bl.t + '（18.5–24 正常）', bl.c === 'acc' ? 'acc' : bl.c === 'warn' ? 'warn' : '') +
+      statCard('BMR', fmtNum(bmrOf(p)), 'kcal', 'Mifflin-St Jeor', '') +
+      statCard('非运动消耗', fmtNum(neatOf(p)), 'kcal', 'BMR × ' + p.activity + '（日常活动）', 'blue') +
+    '</div>' +
+    '<div class="hr"></div>' +
+    '<div class="row" style="justify-content:space-between;align-items:flex-end;gap:12px">' +
+      '<div><div class="small muted">每日总消耗 TDEE</div><div class="mono" style="font-size:24px;font-weight:800;color:var(--acc)">' + fmtNum(tdeeOf(p)) + ' <small style="font-size:12px;color:var(--fg3)">kcal</small></div></div>' +
+      '<div class="small muted" style="text-align:right;line-height:1.5">非运动 ' + fmtNum(neatOf(p)) + ' + 训练均值 ' + Math.round(avgBurn(14)) + '<br>（近 14 天你记录的消耗）</div>' +
+    '</div>' +
+    (kat ? '<div class="small muted" style="margin-top:8px">按体脂率估算（Katch-McArdle）：BMR ' + Math.round(kat) + ' kcal，瘦体重 ' + round1(leanMass(p)) + ' kg。与 Mifflin 相差 ' + Math.abs(Math.round(kat) - bmrOf(p)) + ' kcal，取平均也可。</div>' : ''));
+
+  const goalCard = card('目标与热量', g.name,
+    '<div class="row" style="margin-bottom:12px">' +
+      Object.keys(GOALS).map(k => '<button class="pill ' + (p.goal === k ? 'on' : '') + '" data-action="setGoal" data-goal="' + k + '">' + GOALS[k].name + '</button>').join('') +
+    '</div>' +
+    '<div class="grid g3">' +
+      statCard('每日摄入目标', fmtNum(p.autoKcal ? kcalTarget(p, p.goal) : p.kcalManual), 'kcal', p.autoKcal ? '自动（TDEE ' + (g.kcal > 0 ? '+' : '') + g.kcal + '）' : '手动设定', 'acc') +
+      statCard('蛋白质', proteinTarget(p, p.goal), 'g', '约 ' + round1(proteinTarget(p, p.goal) / p.weight) + ' g/kg 体重', 'orange') +
+      statCard('训练消耗/天', Math.round(avgBurn(14)), 'kcal', '近 14 天均值', 'blue') +
+    '</div>' +
+    '<div class="small muted" style="margin-top:10px">' + g.note + '。减脂缺口建议不超过 TDEE 的 20%，增肌盈余每周体重涨 0.2–0.4% 比较理想。</div>' +
+    '<div class="hr"></div>' +
+    '<div class="row"><label class="row small" style="gap:7px;cursor:pointer"><input type="checkbox" data-p="autoKcal" ' + (p.autoKcal ? 'checked' : '') + '> 自动计算摄入目标</label>' +
+      (!p.autoKcal ? '<div class="field" style="width:150px"><input class="inp" type="number" data-p="kcalManual" value="' + p.kcalManual + '" placeholder="手动 kcal"></div>' : '') +
+    '</div>');
+
+  const prefCard = card('训练偏好', '决定计划生成',
+    '<div class="grid g2">' +
+      '<div class="field"><label>每周训练天数</label><select class="inp" data-p="days">' +
+        [2,3,4,5,6].map(d => '<option value="' + d + '" ' + (p.days === d ? 'selected' : '') + '>' + d + ' 天</option>').join('') + '</select></div>' +
+      '<div class="field"><label>每次时长</label><select class="inp" data-p="time">' +
+        [[20,'20 分钟（忙的时候）'],[30,'30 分钟'],[45,'45 分钟'],[60,'60 分钟'],[75,'75 分钟']]
+          .map(o => '<option value="' + o[0] + '" ' + (p.time === o[0] ? 'selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>' +
+    '</div>' +
+    '<div class="field" style="margin-top:10px"><label>哪些天方便练</label><div class="row">' +
+      [['周一',1],['周二',2],['周三',3],['周四',4],['周五',5],['周六',6],['周日',0]].map(o =>
+        '<button class="pill ' + ((p.daysAvail || []).includes(o[1]) ? 'on' : '') + '" data-action="toggleDay" data-day="' + o[1] + '">' + o[0] + '</button>').join('') +
+    '</div></div>' +
+    '<div class="field" style="margin-top:10px"><label>家里有哪些器械（居家器械场景会用到）</label><div class="row">' +
+      eqOpts.map(o => '<button class="pill ' + ((p.equip || []).includes(o[0]) ? 'on' : '') + '" data-action="toggleEquip" data-eq="' + o[0] + '">' + o[1] + '</button>').join('') +
+    '</div></div>');
+
+  const iosCard = card('在 iPhone / iPad 上用', '文件 App 打不开网页，是系统的限制', 
+    '<div class="steps">' +
+      '<div class="step"><span class="n">1</span><div><b>电脑双击「启动手机访问.bat」</b><br>窗口里会显示两行网址，手机用第二行那个（以 http:// 开头）。电脑和手机要连同一个 Wi-Fi。</div></div>' +
+      '<div class="step"><span class="n">2</span><div><b>手机 Safari 输入那个网址</b><br>打开后点分享按钮 →「添加到主屏幕」，以后就像 App 一样点开，不用再输网址。</div></div>' +
+      '<div class="step"><span class="n">3</span><div><b>数据就存在这个网址下</b><br>不要在 Safari 里「清除历史记录」，也不要改用别的浏览器打开，否则记录会丢。每周「导出备份」一次最稳。</div></div>' +
+      '<div class="step"><span class="n">4</span><div><b>不想开电脑？</b><br>把「训练日志.html」上传到任意静态网站（GitHub Pages / Netlify / Vercel），会得到一个固定网址，手机随时能开，数据同样保存在本机浏览器里。</div></div>' +
+    '</div>' +
+    '<div class="hr"></div>' +
+    '<div class="small muted">为什么不直接点开 .html 文件？iOS 的「文件」App 默认只会把网页交给 Safari 的「预览」，而不是作为网页运行，Safari 也不会把它记成可长期保存数据的站点。通过网址打开，浏览器的本地存储才会稳定生效。</div>');
+
+  const dataCard = card('数据与备份', '换手机 / 换浏览器必看',
+    '<div class="grid g2">' +
+      '<div><div class="small muted">记录条数</div><div style="font-weight:700">' + (S.logs || []).length + ' 条</div></div>' +
+      '<div><div class="small muted">存储状态</div><div style="font-weight:700;color:' + (storageOK ? 'var(--acc)' : 'var(--bad)') + '">' + (storageOK ? '已保存到本机' : '⚠️ 写入失败') + '</div></div>' +
+      '<div><div class="small muted">上次备份</div><div style="font-weight:700">' + (S.ui.lastBackup ? dstr(S.ui.lastBackup) : '还没有') + '</div></div>' +
+      '<div><div class="small muted">程序开始</div><div style="font-weight:700">' + S.programStart + '</div></div>' +
+    '</div>' +
+    '<div class="hr"></div>' +
+    '<div class="row">' +
+      '<button class="btn primary" data-action="export">导出备份（.json）</button>' +
+      '<button class="btn" data-action="import">从备份导入</button>' +
+      '<button class="btn" data-action="exportCSV">导出表格（.csv）</button>' +
+    '</div>' +
+    '<details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">换设备怎么迁移？</summary>' +
+    '<div class="small muted" style="margin-top:8px;line-height:1.7">1. 在旧设备点「导出备份」，手机会弹出保存 / 分享，存到网盘或发到微信文件传输助手。<br>' +
+    '2. 在新设备打开本网页，点「从备份导入」，选那个 .json 文件。<br>' +
+    '3. 导入会覆盖当前设备的数据，建议先导出一次旧的。<br>' +
+    '注意：浏览器清理数据、无痕模式、换浏览器都会丢失，建议每周导出一次。</div></details>');
+
+  $('#meBody').innerHTML = bodyCard + goalCard + prefCard + iosCard + dataCard;
+}
+
+/* ------------------------- 14. 渲染：记录 ------------------------- */
+
+function logActivities(){
+  return {
+    strength: [
+      { n:'力量训练（中等）', met:5.0 }, { n:'力量训练（大重量/少休息）', met:6.0 }, { n:'自重循环训练', met:6.5 },
+      { n:'核心训练', met:4.0 }, { n:'拉伸 / 瑜伽', met:2.5 }
+    ],
+    cardio: [
+      { n:'快走', met:4.3 }, { n:'慢跑', met:8.3 }, { n:'跑步 6:00/km', met:9.8 }, { n:'跑步 5:00/km', met:11.0 },
+      { n:'爬楼梯', met:8.8 }, { n:'跳绳', met:11.0 }, { n:'动感单车', met:7.0 }, { n:'椭圆机', met:5.5 },
+      { n:'划船机', met:7.0 }, { n:'游泳', met:6.0 }, { n:'徒步 / 爬山', met:6.5 }
+    ],
+    mobility: [{ n:'拉伸', met:2.3 }, { n:'瑜伽', met:2.5 }, { n:'泡沫轴放松', met:2.0 }],
+    sport: [{ n:'篮球', met:6.5 }, { n:'羽毛球', met:5.5 }, { n:'足球', met:7.0 }, { n:'乒乓球', met:4.0 }, { n:'跳舞', met:5.5 }]
+  };
+}
+
+function renderLog(){
+  const t = todayStr();
+  const A = logActivities();
+  const type = $('#lgType') ? $('#lgType').value : 'strength';
+  const acts = A[type] || A.strength;
+  const sel = $('#lgAct');
+  const prev = sel ? sel.value : '';
+  if (sel) {
+    sel.innerHTML = acts.map((a, i) => '<option value="' + i + '">' + a.n + '</option>').join('');
+    if (prev && acts[Number(prev)]) sel.value = prev;
+  }
+  if ($('#lgScenario')) {
+    $('#lgScenario').innerHTML = SCENARIOS.map(s => '<option value="' + s.id + '" ' + (s.id === S.scenario ? 'selected' : '') + '>' + s.icon + ' ' + s.name + '</option>').join('');
+  }
+  if ($('#lgDate') && !$('#lgDate').value) $('#lgDate').value = t;
+  if ($('#lgWeight')) $('#lgWeight').value = S.profile.weight;
+  updateLogPreview();
+  renderHistory();
+}
+
+function updateLogPreview(){
+  const type = $('#lgType') ? $('#lgType').value : 'strength';
+  const A = logActivities();
+  const acts = A[type] || A.strength;
+  const idx = Number($('#lgAct') ? $('#lgAct').value : 0) || 0;
+  const a = acts[idx] || acts[0];
+  const min = Number($('#lgMin') ? $('#lgMin').value : 30) || 30;
+  const w = Number($('#lgWeight') ? $('#lgWeight').value : S.profile.weight) || S.profile.weight;
+  const inten = $('#lgInt') ? $('#lgInt').value : 'mod';
+  const mult = inten === 'light' ? 0.85 : inten === 'hard' ? 1.18 : 1;
+  const kcal = Math.round(kcalMET(a.met * mult, w, min));
+  const el = $('#lgPreview');
+  if (el) el.innerHTML = 'MET ' + round1(a.met * mult) + ' × ' + min + ' 分钟 × ' + w + ' kg ≈ <b style="color:var(--orange)">' + kcal + ' kcal</b>';
+  return { kcal, met: a.met * mult, min, note: a.n };
+}
+
+function renderHistory(){
+  const list = (S.logs || []).slice().sort((a, b) => b.date.localeCompare(a.date) || (b.id || '').localeCompare(a.id || ''));
+  const el = $('#logHistory');
+  if (!el) return;
+  const cEl = $('#logCount');
+  if (cEl) cEl.textContent = list.length ? '共 ' + list.length + ' 条' : '';
+  if (!list.length) {
+    el.innerHTML = '<div class="empty"><div class="big">📝</div>还没有记录。<br>完成今天的训练，或在上方手动记一次。</div>';
+    return;
+  }
+  el.innerHTML = list.slice(0, 40).map(l => {
+    const ic = l.kind === 'intake' ? '🍚' : l.kind === 'session' ? '🏋️' : '🏃';
+    const ttl = l.kind === 'session' ? (l.label || '训练') : l.kind === 'intake' ? '饮食摄入' : (l.actName || '运动');
+    const sub = l.kind === 'intake' ? '摄入' : (l.minutes || 0) + ' 分钟' + (l.feedback ? ' · ' + fbLabel(l.feedback) : '') + (l.note ? ' · ' + esc(l.note) : '');
+    return '<div class="log-item">' +
+      '<div class="log-ic">' + ic + '</div>' +
+      '<div class="log-b"><div class="t">' + esc(ttl) + '</div><div class="s">' + dstr(l.date) + ' · ' + sub + '</div></div>' +
+      '<div class="log-r"><div class="n">' + fmtNum(l.kcal) + '</div><div class="u">kcal</div></div>' +
+      '<button class="btn sm ghost" data-action="delLog" data-id="' + l.id + '" title="删除">✕</button>' +
+    '</div>';
+  }).join('');
+}
+
+/* ------------------------- 15. 交互 ------------------------- */
+
+/* ------------------------- 14.5 主题 ------------------------- */
+
+const THEME_KEY = 'tlog_theme';   // 'light' | 'dark' | 'auto'
+let themeMedia = null;
+let themeMode = 'auto';
+
+function systemDark(){
+  try { return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; }
+  catch (e) { return false; }
+}
+function resolvedTheme(mode){
+  if (mode === 'auto') return systemDark() ? 'dark' : 'light';
+  return mode === 'dark' ? 'dark' : 'light';
+}
+function applyTheme(mode, silent){
+  themeMode = mode || 'auto';
+  try { localStorage.setItem(THEME_KEY, themeMode); } catch (e) {}
+  const theme = resolvedTheme(themeMode);
+  document.documentElement.setAttribute('data-theme', theme);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#111a16' : '#f6f4ec');
+  const btn = $('#btnTheme');
+  if (btn) btn.title = '主题：' + (themeMode === 'auto' ? '跟随系统' : themeMode === 'dark' ? '深色' : '浅色');
+  if (!silent) toast(themeMode === 'auto' ? '主题：跟随系统' : themeMode === 'dark' ? '已切换到深色' : '已切换到浅色');
+  try { window.dispatchEvent(new CustomEvent('tlog:theme', { detail: theme })); } catch (e) {}
+}
+function cycleTheme(){
+  const order = ['light', 'dark', 'auto'];
+  const i = order.indexOf(themeMode);
+  applyTheme(order[(i + 1) % order.length]);
+}
+function initTheme(){
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+  applyTheme(saved || 'auto', true);
+  try {
+    themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => { if (themeMode === 'auto') applyTheme('auto', true); };
+    if (themeMedia.addEventListener) themeMedia.addEventListener('change', onChange);
+    else if (themeMedia.addListener) themeMedia.addListener(onChange);
+  } catch (e) {}
+}
+
+function setView(v, skipRender){
+  S.ui.view = v; saveState();
+  if (location.hash !== '#' + v) { try { history.replaceState(null, '', '#' + v); } catch (e) {} }
+  $$('#navBar button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  $$('.view').forEach(x => x.classList.remove('on'));
+  const el = $('#view-' + v); if (el) el.classList.add('on');
+  window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+  if (!skipRender) renderView(v);
+}
+
+function renderView(v){
+  weekCache = null;   /* 每次渲染只生成一次课表，保证展示与保存一致 */
+  if (v === 'home') renderHome();
+  else if (v === 'plan') renderPlan();
+  else if (v === 'log') renderLog();
+  else if (v === 'progress') renderProgress();
+  else if (v === 'me') renderMe();
+  weekCache = null;
+}
+
+function renderAll(){ renderScenarioPills(); renderView(S.ui.view || 'home'); }
+
+function renderScenarioPills(){
+  const el = $('#scenarioPills');
+  if (!el) return;
+  el.innerHTML = SCENARIOS.map(s =>
+    '<button class="pill ' + (s.id === S.scenario ? 'on' : '') + '" data-action="setScenario" data-sc="' + s.id + '" title="' + esc(s.desc) + '">' +
+    s.icon + ' ' + s.short + '</button>').join('');
+  const bs = $('#brandSub');
+  if (bs) bs.textContent = currentScenario().name + ' · 第 ' + programWeek() + ' 周';
+}
+
+/* --- 今日训练卡片：局部刷新（不重绘整页，避免勾选后跳动） --- */
+function refreshSessionCard(){
+  const wrap = $('#homeToday');
+  if (!wrap) return;
+  const { session } = todaySession();
+  ensureDraft(session);
+  const total = sum(session.exercises, e => {
+    const d = sessionDraft[e.id] || {};
+    if (!d.done) return 0;
+    const min = e.type === 'cardio' ? (d.minutes || 0) : exMinutes(e);
+    return kcalMET(e.met, S.profile.weight, min) * (e.type === 'cardio' ? 0.95 : 0.78);
+  });
+  const num = $('[data-act-kcal]', wrap);
+  if (num) num.textContent = '~' + fmtNum(total);
+  const allDone = session.exercises.length > 0 && session.exercises.every(e => (sessionDraft[e.id] || {}).done);
+  const btn = $('[data-action="saveSession"]', wrap);
+  if (btn) btn.disabled = !allDone;
+}
+
+/* --- 保存一次训练 --- */
+function saveSessionFlow(){
+  const { session } = todaySession();
+  ensureDraft(session);
+  const wt = S.profile.weight;
+  let kcal = 0, minutes = 0, exN = 0;
+  session.exercises.forEach(e => {
+    const d = sessionDraft[e.id] || {};
+    if (!d.done) return;
+    const min = e.type === 'cardio' ? (d.minutes || e.minutes || 0) : exMinutes(e);
+    kcal += kcalMET(e.met, wt, min) * (e.type === 'cardio' ? 0.95 : 0.78);
+    minutes += min;
+    exN++;
+  });
+  kcal = Math.round(kcal); minutes = Math.round(minutes);
+  if (!exN) { toast('先勾选至少一个完成的动作'); return; }
+
+  const exist = (S.logs || []).find(l => l.kind === 'session' && l.key === session.key);
+  openModal(
+    '<h3>' + (exist ? '更新这次训练' : '完成训练') + '</h3>' +
+    '<div class="small muted" style="margin-bottom:12px">' + esc(session.label) + ' · ' + exN + ' 个动作 · ' + minutes + ' 分钟 · <b style="color:var(--orange)">' + kcal + ' kcal</b></div>' +
+    '<div class="field" style="margin-bottom:10px"><label>身体感觉怎么样？（决定下次加量还是减量）</label>' +
+      '<div class="row" id="fbRow">' +
+        '<button class="pill" data-fb="easy">😌 偏轻松</button>' +
+        '<button class="pill on" data-fb="ok">🙂 刚好</button>' +
+        '<button class="pill" data-fb="hard">😣 偏吃力</button>' +
+      '</div></div>' +
+    '<div class="field" style="margin-bottom:14px"><label>备注（可选）</label>' +
+      '<input class="inp" id="fbNote" placeholder="例如：深蹲加到了 12 次" value="' + esc(exist && exist.note ? exist.note : '') + '"></div>' +
+    '<div class="row"><button class="btn ghost" data-action="closeModal">取消</button>' +
+      '<button class="btn primary" data-action="confirmSession" data-kcal="' + kcal + '" data-min="' + minutes + '" data-ex="' + exN + '">确认保存</button></div>' +
+    '<div class="small muted" style="margin-top:10px">消耗用 MET × 体重 × 时间计算，勾了多少算多少，没勾的不计入。</div>'
+  );
+}
+
+function confirmSession(btn){
+  const { session } = todaySession();
+  const kcal = Number(btn.dataset.kcal), minutes = Number(btn.dataset.min), exN = Number(btn.dataset.ex);
+  const fbEl = document.querySelector('#fbRow .pill.on');
+  const feedback = fbEl ? fbEl.dataset.fb : 'ok';
+  const note = ($('#fbNote') && $('#fbNote').value.trim()) || '';
+  const arr = [];
+  session.exercises.forEach(e => {
+    const d = sessionDraft[e.id] || {};
+    if (!d.done) return;
+    arr.push({ id: e.id, name: e.name, sets: e.sets || 0,
+               reps: e.type === 'reps' ? d.reps : undefined,
+               hold: e.type === 'time' ? d.hold : undefined,
+               minutes: e.type === 'cardio' ? d.minutes : undefined, done: true });
+  });
+  const exist = (S.logs || []).find(l => l.kind === 'session' && l.key === session.key);
+  const rec = {
+    id: exist ? exist.id : uid(),
+    kind: 'session', key: session.key, date: session.date, scenario: S.scenario,
+    label: session.label, type: session.type, phase: session.phase,
+    kcal, minutes, exN, feedback, note, exercises: arr,
+    savedAt: new Date().toISOString()
+  };
+  if (exist) Object.assign(exist, rec);
+  else S.logs.push(rec);
+  S.ui.lastDate = session.date;
+  S.ui.draft = null;
+  flushSave();
+  closeModal();
+  haptic(20);
+  toast('已记录 ' + kcal + ' kcal · ' + minutes + ' 分钟');
+  renderAll();
+}
+
+/* --- 计划：换一组动作 --- */
+function regenSession(){
+  const { session } = todaySession();
+  if (!S.ui.variants) S.ui.variants = {};
+  const k = session.date + '|' + session.type;
+  S.ui.variants[k] = (S.ui.variants[k] || 0) + 1;
+  saveState();
+  draftKey = '';
+  renderHome();
+  toast('已换成另一组动作');
+}
+
+/* --- 记录页 --- */
+function saveManual(){
+  const v = updateLogPreview();
+  const date = $('#lgDate').value || todayStr();
+  const note = ($('#lgNote').value || '').trim();
+  const rec = { id: uid(), kind: 'manual', date, kcal: v.kcal, minutes: v.min,
+                actName: v.note, met: round1(v.met), scenario: $('#lgScenario').value, note };
+  S.logs.push(rec);
+  flushSave();
+  haptic(15);
+  $('#lgNote').value = '';
+  toast('已记 ' + v.kcal + ' kcal');
+  renderHistory();
+}
+
+/* --- 摄入 --- */
+function intakeFlow(){
+  const cur = intakeOf(todayStr());
+  openModal('<h3>记录今日摄入</h3>' +
+    '<div class="small muted" style="margin-bottom:12px">目标 ' + kcalTarget(S.profile, S.profile.goal) + ' kcal。只记总数就行，不必每餐都记。</div>' +
+    '<div class="field" style="margin-bottom:12px"><label>今天吃了多少（kcal）</label>' +
+    '<input class="inp" type="number" id="intakeVal" value="' + (cur || '') + '" placeholder="例如 1800" min="0" max="8000"></div>' +
+    '<div class="row">' +
+      '<button class="btn ghost" data-action="closeModal">取消</button>' +
+      '<button class="btn primary" data-action="confirmIntake">保存</button></div>');
+}
+
+function confirmIntake(){
+  const el = $('#intakeVal');
+  const v = Number(el && el.value);
+  if (!v || v < 0) { toast('填一个有效数字'); return; }
+  const t = todayStr();
+  const ex = (S.logs || []).find(l => l.kind === 'intake' && l.date === t);
+  if (ex) { ex.kcal = v; }
+  else S.logs.push({ id: uid(), kind: 'intake', date: t, kcal: v });
+  flushSave(); closeModal();
+  toast('已记 ' + fmtNum(v) + ' kcal 摄入');
+  renderAll();
+}
+
+/* --- 体重 --- */
+function saveWeight(){
+  const el = $('#mtWeight');
+  const v = Number(el && el.value);
+  if (!v || v < 20 || v > 400) { toast('体重数值看起来不对'); return; }
+  const t = todayStr();
+  const ex = (S.metrics || []).find(m => m.date === t);
+  if (ex) ex.weight = v; else S.metrics.push({ date: t, weight: v });
+  S.profile.weight = v;
+  flushSave();
+  toast('体重已记录：' + v + ' kg');
+  renderProgress(); renderScenarioPills();
+}
+
+/* --- 导出 / 导入 --- */
+function exportBackup(){
+  flushSave();
+  const payload = {
+    app: '训练日志', schema: 'tlog', version: 1,
+    exportedAt: new Date().toISOString(),
+    state: S
+  };
+  const name = 'tlog-backup-' + todayStr() + '.json';
+  const ok = downloadFile(name, JSON.stringify(payload, null, 2), 'application/json');
+  if (ok) {
+    S.ui.lastBackup = todayStr(); saveState();
+    toast('已导出 ' + name);
+    if (S.ui.view === 'me') renderMe();
+  }
+}
+
+function downloadFile(filename, text, mime){
+  try {
+    const blob = new Blob(['\ufeff' + text], { type: (mime || 'text/plain') + ';charset=utf-8' });
+    if (window.navigator && window.navigator.msSaveBlob) { window.navigator.msSaveBlob(blob, filename); return true; }
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url; a.download = filename; a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1200);
+    return true;
+  } catch (e) {
+    console.error(e);
+    /* 兜底：新窗口打开，手动保存 */
+    const w = window.open('', '_blank');
+    if (w) {
+      w.document.write('<meta charset="utf-8"><title>' + filename + '</title><p style="font-family:system-ui">长按 / Ctrl+S 保存为 ' + filename + '</p><pre style="white-space:pre-wrap;word-break:break-all;font-size:12px">' +
+        text.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</pre>');
+      w.document.close();
+      return true;
+    }
+    toast('导出被浏览器拦截，请换个浏览器试试');
+    return false;
+  }
+}
+
+function importFlow(){
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.style.display = 'none';
+  inp.addEventListener('change', () => {
+    const f = inp.files && inp.files[0];
+    if (!f) { toast('没有选择文件'); return; }
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const j = JSON.parse(String(rd.result));
+        const st = j && j.state ? j.state : (j && j.logs ? j : null);
+        if (!st || !Array.isArray(st.logs)) throw new Error('缺少 logs');
+        if (!st.profile || !st.profile.weight) throw new Error('缺少 profile');
+        const n = st.logs.length;
+        openModal('<h3>确认导入？</h3>' +
+          '<div class="small muted" style="margin-bottom:12px">备份包含 <b>' + n + '</b> 条记录，会<b style="color:var(--warn)">覆盖</b>当前设备的数据。建议先取消、导出一次现在的数据。</div>' +
+          '<div class="row"><button class="btn ghost" data-action="closeModal">取消</button>' +
+          '<button class="btn primary" data-action="confirmImport">覆盖并导入</button></div>');
+        window.__importState = st;
+      } catch (e) {
+        toast('这个文件不是有效的备份：' + e.message);
+      }
+    };
+    rd.readAsText(f);
+  });
+  document.body.appendChild(inp);
+  inp.click();
+  setTimeout(() => { if (inp.parentNode) inp.parentNode.removeChild(inp); }, 2000);
+}
+
+function confirmImport(){
+  const st = window.__importState;
+  if (!st) { toast('导入数据丢失，请重试'); return; }
+  S = normalizeState(st);
+  S.ui = S.ui || {};
+  S.ui.view = 'home';
+  saveState(); closeModal();
+  renderAll(); setView('home', true);
+  toast('导入成功，共 ' + S.logs.length + ' 条记录');
+}
+
+function exportCSV(){
+  flushSave();
+  const rows = [['日期', '类型', '场景', '项目', '分钟', 'kcal', '反馈', '备注']];
+  (S.logs || []).slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(l => {
+    rows.push([l.date, l.kind === 'session' ? '训练' : l.kind === 'intake' ? '摄入' : '手动',
+      l.scenario || '', l.kind === 'session' ? l.label : (l.actName || ''),
+      l.minutes || 0, l.kcal || 0, l.feedback || '', (l.note || '').replace(/[\r\n,]/g, ' ')]);
+  });
+  const csv = rows.map(r => r.map(x => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const ok = downloadFile('tlog-data-' + todayStr() + '.csv', csv, 'text/csv');
+  if (ok) toast('已导出 CSV');
+}
+
+/* --- 设置 --- */
+function settingsFlow(){
+  flushSave();
+  const backupTip = S.ui.lastBackup ? dstr(S.ui.lastBackup) : '还没有备份过';
+  openModal('<h3>设置</h3>' +
+    '<div class="small muted" style="margin-bottom:14px">数据都存在本机浏览器里，不上传任何服务器。</div>' +
+    '<div class="row" style="margin-bottom:14px">' +
+      '<button class="btn" data-action="setTheme" data-theme="light">浅色</button>' +
+      '<button class="btn" data-action="setTheme" data-theme="dark">深色</button>' +
+      '<button class="btn" data-action="setTheme" data-theme="auto">跟随系统</button>' +
+      '<span class="small muted" style="margin-left:auto">主题</span>' +
+    '</div>' +
+    '<div class="grid g2" style="margin-bottom:14px">' +
+      '<button class="btn" data-action="export">导出备份</button>' +
+      '<button class="btn" data-action="import">导入备份</button>' +
+      '<button class="btn" data-action="exportCSV">导出 CSV</button>' +
+      '<button class="btn danger" data-action="resetAll">清空全部数据</button>' +
+    '</div>' +
+    '<div class="small muted" style="margin-bottom:14px">上次备份：' + backupTip + '</div>' +
+    '<div class="hr"></div>' +
+    '<div class="row small muted" style="justify-content:space-between"><span>程序开始：' + S.programStart + '</span><span>v1.0</span></div>' +
+    '<div class="small muted" style="margin-top:10px;line-height:1.7">换设备：旧设备「导出备份」→ 存到网盘 / 微信 → 新设备打开网页「导入备份」。<br>' +
+    '建议每周导出一次，清理浏览器数据会导致本机记录丢失。</div>' +
+    '<div class="row" style="margin-top:14px"><button class="btn block" data-action="closeModal">关闭</button></div>');
+}
+
+function resetAllFlow(){
+  openModal('<h3>清空全部数据？</h3>' +
+    '<div class="small muted" style="margin-bottom:14px">记录、体重、设置都会删除，无法恢复。建议先导出备份。</div>' +
+    '<div class="row"><button class="btn ghost" data-action="closeModal">取消</button>' +
+    '<button class="btn" data-action="export">先导出</button>' +
+    '<button class="btn danger" data-action="confirmReset">确认清空</button></div>');
+}
+
+/* --- 事件委托 --- */
+function onClick(e){
+  const tgt = e.target.closest('[data-action],[data-view],[data-fb]');
+  if (!tgt) return;
+  const act = tgt.dataset.action;
+  if (tgt.dataset.fb) {
+    $$('#fbRow .pill').forEach(x => x.classList.remove('on'));
+    tgt.classList.add('on');
+    return;
+  }
+  if (tgt.dataset.view) { setView(tgt.dataset.view); return; }
+  if (!act) return;
+
+  switch (act) {
+    case 'setScenario': {
+      S.scenario = tgt.dataset.sc;
+      draftKey = '';
+      saveState();
+      renderScenarioPills(); renderAll();
+      toast('已切换到「' + currentScenario().name + '」，计划已重排');
+      break;
+    }
+    case 'setGoal': {
+      S.profile.goal = tgt.dataset.goal; saveState(); renderAll();
+      toast('目标：' + GOALS[S.profile.goal].name);
+      break;
+    }
+    case 'toggleDay': {
+      const d = Number(tgt.dataset.day);
+      let arr = (S.profile.daysAvail || []).slice();
+      if (arr.includes(d)) { if (arr.length <= 1) { toast('至少留一天'); return; } arr = arr.filter(x => x !== d); }
+      else arr.push(d);
+      S.profile.daysAvail = arr.sort((a, b) => a - b); saveState(); renderAll();
+      break;
+    }
+    case 'toggleEquip': {
+      const k = tgt.dataset.eq;
+      let arr = (S.profile.equip || []).slice();
+      arr = arr.includes(k) ? arr.filter(x => x !== k) : arr.concat([k]);
+      S.profile.equip = arr; saveState(); renderAll();
+      break;
+    }
+    case 'toggleEx': {
+      const { session } = todaySession(); ensureDraft(session);
+      const id = tgt.dataset.ex;
+      if (!sessionDraft[id]) return;
+      sessionDraft[id].done = !sessionDraft[id].done;
+      haptic(10);
+      const row = tgt.closest('.ex'); if (row) row.classList.toggle('done', sessionDraft[id].done);
+      tgt.classList.toggle('on', sessionDraft[id].done);
+      saveDraft();
+      refreshSessionCard();
+      break;
+    }
+    case 'inc': case 'dec': {
+      const { session } = todaySession(); ensureDraft(session);
+      const id = tgt.dataset.ex, d = sessionDraft[id]; if (!d) return;
+      d.reps = clamp((d.reps || 8) + (act === 'inc' ? 1 : -1), 1, 60);
+      saveDraft();
+      updateStepper(id, d.reps, '');
+      break;
+    }
+    case 'incHold': case 'decHold': {
+      const { session } = todaySession(); ensureDraft(session);
+      const id = tgt.dataset.ex, d = sessionDraft[id]; if (!d) return;
+      d.hold = clamp((d.hold || 30) + (act === 'incHold' ? 5 : -5), 5, 300);
+      saveDraft();
+      updateStepper(id, d.hold, '″');
+      break;
+    }
+    case 'incMin': case 'decMin': {
+      const { session } = todaySession(); ensureDraft(session);
+      const id = tgt.dataset.ex, d = sessionDraft[id]; if (!d) return;
+      d.minutes = clamp((d.minutes || 20) + (act === 'incMin' ? 5 : -5), 5, 180);
+      saveDraft();
+      updateStepper(id, d.minutes, '′');
+      break;
+    }
+    case 'saveSession': saveSessionFlow(); break;
+    case 'confirmSession': confirmSession(tgt); break;
+    case 'regen': regenSession(); break;
+    case 'pickDay': {
+      S.ui.pickDate = tgt.dataset.date; saveState();
+      setView('home'); break;
+    }
+    case 'goToday': {
+      S.ui.pickDate = null; draftKey = ''; saveState();
+      renderHome(); break;
+    }
+    case 'shiftWeek': {
+      const dir = Number(tgt.dataset.dir);
+      S.ui.weekShift = (S.ui.weekShift || 0) + dir;
+      saveState();
+      renderPlan(); break;
+    }
+    case 'goThisWeek': {
+      S.ui.weekShift = 0; S.ui.pickDate = null; saveState();
+      renderPlan(); break;
+    }
+    case 'saveWeight': saveWeight(); break;
+    case 'export': exportBackup(); break;
+    case 'exportCSV': exportCSV(); break;
+    case 'import': importFlow(); break;
+    case 'confirmImport': confirmImport(); break;
+    case 'settings': settingsFlow(); break;
+    case 'setTheme': applyTheme(tgt.dataset.theme); break;
+    case 'libMore': { libShowAll = !libShowAll; renderPlan(); break; }
+    case 'toggleTarget': {
+      if (!S.ui) S.ui = {};
+      S.ui.hideTarget = !S.ui.hideTarget; saveState(); renderProgress();
+      break;
+    }
+    case 'closeModal': closeModal(); break;
+    case 'resetAll': resetAllFlow(); break;
+    case 'confirmReset': {
+      localStorage.removeItem(STORE_KEY);
+      S = defaultState(); saveState(); closeModal(); draftKey = '';
+      renderAll(); setView('home', true); toast('已清空，重新开始');
+      break;
+    }
+    case 'intake': intakeFlow(); break;
+    case 'confirmIntake': confirmIntake(); break;
+    case 'delLog': {
+      const id = tgt.dataset.id;
+      S.logs = (S.logs || []).filter(l => l.id !== id);
+      flushSave(); renderHistory(); renderAll(); toast('已删除');
+      break;
+    }
+    default: break;
+  }
+}
+
+function updateStepper(id, val, suffix){
+  const el = $('[data-val="' + id + '"]');
+  if (el) el.textContent = val + (suffix || '');
+  refreshSessionCard();
+}
+
+function onChange(e){
+  const el = e.target;
+  if (el.id === 'lgType') { renderLog(); return; }
+  if (el.id === 'lgAct' || el.id === 'lgMin' || el.id === 'lgWeight' || el.id === 'lgInt') { updateLogPreview(); return; }
+  if (el.dataset.action === 'libP') { libFilter.p = el.value; renderPlan(); return; }
+  if (el.dataset.action === 'libD') { libFilter.d = Number(el.value) || 0; renderPlan(); return; }
+
+  const key = el.dataset.p;
+  if (!key) return;
+  const p = S.profile;
+  if (el.type === 'checkbox') {
+    p[key] = el.checked;
+  } else if (el.type === 'number') {
+    let v = Number(el.value);
+    if (!isFinite(v)) return;
+    if (key === 'age') v = clamp(v, 14, 90);
+    if (key === 'height') v = clamp(v, 120, 230);
+    if (key === 'weight') v = clamp(v, 30, 250);
+    if (key === 'bodyfat') v = clamp(v, 3, 60);
+    if (key === 'kcalManual') v = clamp(v, 800, 6000);
+    if (key === 'days') v = clamp(v, 2, 6);
+    if (key === 'time') v = clamp(v, 10, 120);
+    p[key] = v;
+  } else if (key === 'activity') {
+    p.activity = Number(el.value);
+  } else if (key === 'sex' || key === 'goal') {
+    p[key] = el.value;
+  }
+  /* 体重变化同时记入趋势 */
+  if (key === 'weight') {
+    const t = todayStr();
+    const ex = (S.metrics || []).find(m => m.date === t);
+    if (ex) ex.weight = p.weight; else S.metrics.push({ date: t, weight: p.weight });
+  }
+  debouncedSave();
+
+  /* 数字输入：就地刷新首屏数字，不重绘，避免键盘弹起/失焦 */
+  const numeric = el.type === 'number';
+  if (numeric && S.ui.view === 'me') {
+    refreshLiveStats();
+    const back = $('[data-p="' + key + '"]');
+    if (back && back.focus) { try { back.focus(); } catch (err) {} }
+    return;
+  }
+  renderAll();
+  const back = $('[data-p="' + key + '"]');
+  if (back && back.focus) { try { back.focus(); } catch (err) {} }
+}
+
+/* ------------------------- 16. 启动 ------------------------- */
+
+function init(){
+  /* 存储可用性检测 */
+  try {
+    localStorage.setItem('__tlog_probe', '1');
+    localStorage.removeItem('__tlog_probe');
+  } catch (e) {
+    storageOK = false;
+    console.warn('localStorage 不可用，本次数据仅保存在内存', e);
+  }
+
+  initTheme();
+  S = storageOK ? loadState() : defaultState();
+  if (!S.ui) S.ui = { view: 'home' };
+
+  document.addEventListener('click', onClick);
+  document.addEventListener('change', onChange);
+  const subs = $('#btnSettings');
+  if (subs) subs.addEventListener('click', settingsFlow);
+  const tbtn = $('#btnTheme');
+  if (tbtn) tbtn.addEventListener('click', cycleTheme);
+  const modal = $('#modal');
+  if (modal) modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+  window.addEventListener('pagehide', flushSave);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushSave(); });
+
+  renderAll();
+  /* 支持 #plan / #progress 这类深链接 */
+  const hv = (location.hash || '').replace('#', '');
+  const v = ['home', 'plan', 'log', 'progress', 'me'].indexOf(hv) >= 0 ? hv : (S.ui.view || 'home');
+  setView(v, true);
+  renderView(v);
+  window.addEventListener('hashchange', () => {
+    const h = (location.hash || '').replace('#', '');
+    if (['home', 'plan', 'log', 'progress', 'me'].indexOf(h) >= 0) setView(h);
+  });
+
+  if (!storageOK) {
+    setTimeout(() => toast('本浏览器禁止本地存储，请导出备份或换浏览器'), 600);
+  }
+  /* 每日首次打开：备份提醒 */
+  try {
+    const lastOpen = localStorage.getItem('__tlog_open') || '';
+    const t = todayStr();
+    if (lastOpen !== t) {
+      localStorage.setItem('__tlog_open', t);
+      const daysSinceBackup = S.ui.lastBackup ? dayDiff(S.ui.lastBackup, t) : 999;
+      if (daysSinceBackup >= 7 && (S.logs || []).length > 3) {
+        setTimeout(() => toast('已经 7 天没备份了，换设备前记得导出'), 1600);
+      }
+    }
+  } catch (e) {}
+}
+
+/* 直接双击打开（file://）也能启动 */
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+
+</script>
+</body>
+</html>
+
