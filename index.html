@@ -2348,30 +2348,37 @@ function renderMe(){
   const iosCard = card('在 iPhone / iPad 上用', '已部署在 GitHub Pages',
     '<div class="steps">' +
       '<div class="step"><span class="n">1</span><div><b>用 Safari 打开你的网址</b><br>打开后点底部分享按钮 →「添加到主屏幕」，以后就像 App 一样点开，不用再输网址。</div></div>' +
-      '<div class="step"><span class="n">2</span><div><b>数据保存在这个网址下</b><br>不要清除 Safari 历史记录，也不要改用别的浏览器打开，否则记录会丢。</div></div>' +
-      '<div class="step"><span class="n">3</span><div><b>每周导出一次备份</b><br>「我的 → 导出备份」，手机弹出保存/分享，存网盘或发微信文件传输助手；换手机时导入即可。</div></div>' +
+      '<div class="step"><span class="n">2</span><div><b>登录后数据在云端</b><br>清 Safari 记录、换浏览器都不影响；换手机登录同一账号即可接上。</div></div>' +
+      '<div class="step"><span class="n">3</span><div><b>每月导出一次更稳</b><br>「我的 → 导出备份」可存网盘；主要用来防误删、换账号和云端故障。</div></div>' +
     '</div>' +
     '<div class="hr"></div>' +
-    '<div class="small muted">换了新版本网页？直接刷新即可，数据不会丢——数据存在浏览器里，不跟着网页文件走。</div>');
+    '<div class="small muted">换新版本网页？直接刷新即可。数据不跟网页文件走：登录后在账号云端，未登录时在本机浏览器。</div>');
 
-  const dataCard = card('数据与备份', '换手机 / 换浏览器必看',
-    '<div class="grid g2">' +
+  const dataCard = card('数据导出与恢复',
+    cloudLoggedIn() ? '云端同步之外的第二层保险' : '本机数据，建议定期导出',
+    '<div class="small muted" style="line-height:1.7;margin-bottom:12px">' +
+      (cloudLoggedIn()
+        ? '日常记录已经自动同步到你的账号，换手机登录即可。这里的导出用于：误删恢复、换账号带走数据、自己用表格分析，以及给云端多一层保险。'
+        : '登录账号后记录会自动同步到云端。没登录时数据只在这台设备，务必定期导出。') +
+    '</div>' +
+    '<div class="grid g2" style="margin-bottom:12px">' +
       '<div><div class="small muted">记录条数</div><div style="font-weight:700">' + (S.logs || []).length + ' 条</div></div>' +
-      '<div><div class="small muted">存储状态</div><div style="font-weight:700;color:' + (storageOK ? 'var(--acc)' : 'var(--bad)') + '">' + (storageOK ? '已保存到本机' : '⚠️ 写入失败') + '</div></div>' +
-      '<div><div class="small muted">上次备份</div><div style="font-weight:700">' + (S.ui.lastBackup ? dstr(S.ui.lastBackup) : '还没有') + '</div></div>' +
+      '<div><div class="small muted">上次导出</div><div style="font-weight:700">' + (S.ui.lastBackup ? dstr(S.ui.lastBackup) : '还没有') + '</div></div>' +
+      '<div><div class="small muted">本机缓存</div><div style="font-weight:700;color:' + (storageOK ? 'var(--acc)' : 'var(--bad)') + '">' + (storageOK ? '正常' : '⚠️ 写入失败') + '</div></div>' +
       '<div><div class="small muted">程序开始</div><div style="font-weight:700">' + S.programStart + '</div></div>' +
     '</div>' +
-    '<div class="hr"></div>' +
     '<div class="row">' +
-      '<button class="btn primary" data-action="export">导出备份（.json）</button>' +
-      '<button class="btn" data-action="import">从备份导入</button>' +
+      '<button class="btn" data-action="export">导出备份（.json）</button>' +
       '<button class="btn" data-action="exportCSV">导出表格（.csv）</button>' +
+      '<button class="btn ghost" data-action="import">从备份恢复</button>' +
     '</div>' +
-    '<details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">换设备怎么迁移？</summary>' +
-    '<div class="small muted" style="margin-top:8px;line-height:1.7">1. 在旧设备点「导出备份」，手机会弹出保存 / 分享，存到网盘或发到微信文件传输助手。<br>' +
-    '2. 在新设备打开本网页，点「从备份导入」，选那个 .json 文件。<br>' +
-    '3. 导入会覆盖当前设备的数据，建议先导出一次旧的。<br>' +
-    '注意：浏览器清理数据、无痕模式、换浏览器都会丢失，建议每周导出一次。</div></details>');
+    '<details style="margin-top:12px"><summary class="small muted" style="cursor:pointer">什么时候需要用到它？</summary>' +
+    '<div class="small muted" style="margin-top:8px;line-height:1.75">' +
+    '· 误删了记录想找回：从较早的备份里恢复。<br>' +
+    '· 换账号 / 带数据走：先导出，再到新账号导入。<br>' +
+    '· 想把训练量放到 Excel 里自己分析：用 CSV。<br>' +
+    '· 云端故障或免费项目被暂停：本机数据和备份仍然可用。<br>' +
+    '建议每月导出一次，存到网盘或微信文件传输助手。</div></details>');
 
   $('#meBody').innerHTML = accountCard() + bodyCard + goalCard + prefCard + iosCard + dataCard;
 }
@@ -3702,7 +3709,7 @@ function init(){
     if (lastOpen !== t) {
       localStorage.setItem('__tlog_open', t);
       const daysSinceBackup = S.ui.lastBackup ? dayDiff(S.ui.lastBackup, t) : 999;
-      if (daysSinceBackup >= 7 && (S.logs || []).length > 3) {
+      if (!cloudLoggedIn() && daysSinceBackup >= 7 && (S.logs || []).length > 3) {
         setTimeout(() => toast('已经 7 天没备份了，换设备前记得导出'), 1600);
       }
     }
