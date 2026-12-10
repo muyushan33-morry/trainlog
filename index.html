@@ -2744,32 +2744,57 @@ function setView(v, skipRender){
   $$('.view').forEach(x => x.classList.remove('on'));
   const el = $('#view-' + v); if (el) el.classList.add('on');
   window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
-  if (!skipRender) renderView(v);
+  if (!skipRender) renderView(v, true);
 }
 
-function renderView(v){
-  weekCache = null;   /* 每次渲染只生成一次课表，保证展示与保存一致 */
-  if (v === 'home') renderHome();
-  else if (v === 'plan') renderPlan();
-  else if (v === 'log') renderLog();
-  else if (v === 'progress') renderProgress();
-  else if (v === 'me') renderMe();
-  weekCache = null;
+function keepScroll(fn){
+  const y = window.scrollY || document.documentElement.scrollTop || 0;
+  fn();
+  const afterY = window.scrollY || document.documentElement.scrollTop || 0;
+  if (Math.abs(afterY - y) > 4) {
+    try { window.scrollTo(0, y); } catch (e) {}
+  }
 }
 
-function renderAll(){ renderScenarioPills(); renderView(S.ui.view || 'home'); if (typeof renderCloudBadge === 'function') renderCloudBadge(); }
+function renderView(v, resetScroll){
+  const run = () => {
+    weekCache = null;   /* 每次渲染只生成一次课表，保证展示与保存一致 */
+    if (v === 'home') renderHome();
+    else if (v === 'plan') renderPlan();
+    else if (v === 'log') renderLog();
+    else if (v === 'progress') renderProgress();
+    else if (v === 'me') renderMe();
+    weekCache = null;
+  };
+  if (resetScroll) run();
+  else keepScroll(run);
+}
+
+function renderAll(){
+  keepScroll(() => {
+    renderScenarioPills();
+    renderView(S.ui.view || 'home', true);
+    if (typeof renderCloudBadge === 'function') renderCloudBadge();
+  });
+}
 
 function renderScenarioPills(){
   const el = $('#scenarioPills');
   if (!el) return;
+  const prevLeft = el.scrollLeft;
   el.innerHTML = SCENARIOS.map(s =>
     '<button class="pill ' + (s.id === S.scenario ? 'on' : '') + '" data-action="setScenario" data-sc="' + s.id + '" title="' + esc(s.desc) + '">' +
     s.icon + ' ' + s.short + '</button>').join('');
   const bs = $('#brandSub');
   if (bs) bs.textContent = currentScenario().name + ' · 第 ' + programWeek() + ' 周';
+  el.scrollLeft = prevLeft;
+  /* 仅微调横向容器 scrollLeft，避免触发手机浏览器整页回顶 */
   const on = $('.pill.on', el);
-  if (on && on.scrollIntoView) {
-    try { on.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) {}
+  if (on) {
+    const left = on.offsetLeft;
+    const right = left + on.offsetWidth;
+    if (left < el.scrollLeft) el.scrollLeft = Math.max(0, left - 8);
+    else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth + 8;
   }
 }
 
@@ -3118,7 +3143,7 @@ function onClick(e){
       S.scenario = tgt.dataset.sc;
       draftKey = '';
       saveState();
-      renderScenarioPills(); renderAll();
+      renderAll();
       const avail = EX.filter(exAvailable).length;
       toast('已切换到「' + currentScenario().name + '」· ' + avail + ' 个动作可用，计划已重排');
       break;
@@ -3352,13 +3377,13 @@ function onChange(e){
   const numeric = el.type === 'number';
   if (numeric && S.ui.view === 'me') {
     refreshLiveStats();
-    const back = $('[data-p="' + key + '"]');
-    if (back && back.focus) { try { back.focus(); } catch (err) {} }
     return;
   }
   renderAll();
-  const back = $('[data-p="' + key + '"]');
-  if (back && back.focus) { try { back.focus(); } catch (err) {} }
+  if (el.tagName === 'INPUT' && el.type !== 'checkbox') {
+    const back = $('[data-p="' + key + '"]');
+    if (back && back.focus) { try { back.focus({ preventScroll: true }); } catch (err) {} }
+  }
 }
 
 /* ==========================================================================
